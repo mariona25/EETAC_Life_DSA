@@ -1,24 +1,29 @@
 <!DOCTYPE html>
-<html lang="ca">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile - EETAC Life</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>Perfil de l'estudiant</h1>
+<div class="container">
+    <h1>Student Profile</h1>
+    <p class="subtitle">Your academic and campus stats</p>
 
-<div id="profile-data">Carregant perfil...</div>
-<p id="message"></p>
+    <div id="profile-data">Loading profile...</div>
+    <p id="message" class="message"></p>
 
-<p>
-    <button onclick="logout()">Tancar sessió</button>
-    <button onclick="deleteAccount()">Eliminar compte</button>
-</p>
+    <div style="margin-top: 20px;">
+        <button class="secondary" onclick="logout()">Sign Out</button>
+        <button class="danger" onclick="deleteAccount()">Delete Account</button>
+    </div>
 
-<p>
-    <a href="shop.html">Anar a la Cafeteria</a> |
-    <a href="index.html">Inici</a>
-</p>
+    <div class="footer-links">
+        <a href="dashboard.html">← Back to Home</a>
+        <a href="shop.html">Go to Cafeteria →</a>
+    </div>
+</div>
 
 <script>
     const API_URL = "/dsaApp";
@@ -28,7 +33,7 @@
         const container = document.getElementById("profile-data");
 
         if (!token) {
-            container.innerHTML = 'No has iniciat sessió. <a href="login.html">Ves al Login</a>.';
+            window.location.href = "index.html";
             return;
         }
 
@@ -41,33 +46,33 @@
                 const user = await res.json();
                 const minigames = (user.passedMinigames && user.passedMinigames.length > 0)
                     ? user.passedMinigames.join(", ")
-                    : "Cap";
+                    : "None";
 
                 container.innerHTML = `
-            <ul>
-              <li>ID: ${user.idUser}</li>
-              <li>Usuari: ${user.username}</li>
-              <li>Email: ${user.email}</li>
-              <li>Monedes: ${user.coins}</li>
-              <li>Energia: ${user.energy}</li>
-              <li>ECTS: ${user.ects}</li>
-              <li>Graduat: ${user.graduated ? "Sí" : "No"}</li>
-              <li>Minijocs superats: ${minigames}</li>
+            <ul class="clean-list">
+              <li><strong>ID:</strong> <span>${user.idUser}</span></li>
+              <li><strong>Username:</strong> <span>${user.username}</span></li>
+              <li><strong>Email:</strong> <span>${user.email}</span></li>
+              <li><strong>Coins:</strong> <span>${user.coins}</span></li>
+              <li><strong>Energy:</strong> <span>${user.energy}</span></li>
+              <li><strong>ECTS:</strong> <span>${user.ects}</span></li>
+              <li><strong>Graduated:</strong> <span>${user.graduated ? "Yes" : "No"}</span></li>
+              <li><strong>Completed Minigames:</strong> <span>${minigames}</span></li>
             </ul>
           `;
             } else {
                 const errorText = await res.text();
-                container.innerHTML = `Sessió no vàlida (${res.status}: ${errorText}). <a href="login.html">Torna a entrar</a>.`;
+                container.innerHTML = `Invalid session (${res.status}: ${errorText}). <a href="index.html">Sign in again</a>.`;
             }
         } catch (err) {
-            container.innerText = "Error de connexió amb el servidor.";
+            container.innerText = "Unable to connect to the server.";
         }
     }
 
     async function deleteAccount() {
         const token = localStorage.getItem("token");
         if (!token) return;
-        if (!confirm("Segur que vols eliminar el teu compte permanentment?")) return;
+        if (!confirm("Are you sure you want to permanently delete your account?")) return;
 
         const msg = document.getElementById("message");
         try {
@@ -79,21 +84,21 @@
             if (res.ok) {
                 localStorage.removeItem("token");
                 localStorage.removeItem("username");
-                alert("Compte eliminat correctament.");
+                alert("Account deleted successfully.");
                 window.location.href = "register.html";
             } else {
                 const errorText = await res.text();
                 msg.innerText = `Error (${res.status}): ${errorText}`;
             }
         } catch (err) {
-            msg.innerText = "Error de connexió amb el servidor.";
+            msg.innerText = "Unable to connect to the server.";
         }
     }
 
     function logout() {
         localStorage.removeItem("token");
         localStorage.removeItem("username");
-        window.location.href = "login.html";
+        window.location.href = "index.html";
     }
 
     loadProfile();

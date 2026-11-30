@@ -1,24 +1,29 @@
 <!DOCTYPE html>
-<html lang="ca">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cafeteria - EETAC Life</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>Cafeteria de l'EETAC</h1>
+<div class="container">
+  <h1>EETAC Cafeteria</h1>
+  <p class="subtitle">Restore your energy between lectures.</p>
 
-<p id="user-stats">Carregant estat de l'estudiant...</p>
+  <div id="user-stats" class="stats-bar">Loading student stats...</div>
 
-<h2>Menú disponible</h2>
-<ul id="menu-list"></ul>
+  <h2>Available Menu</h2>
+  <ul id="menu-list" class="clean-list"></ul>
 
-<p id="message"></p>
+  <p id="message" class="message"></p>
 
-<p>
-  <a href="profile.html">El meu perfil</a> |
-  <a href="index.html">Inici</a> |
-  <button onclick="logout()">Tancar sessió</button>
-</p>
+  <div class="footer-links">
+    <a href="dashboard.html">← Home</a>
+    <a href="profile.html">My Profile</a>
+    <a href="#" onclick="logout()">Sign Out</a>
+  </div>
+</div>
 
 <script>
   const API_URL = "/dsaApp";
@@ -28,15 +33,15 @@
   }
 
   function renderStats(user) {
-    document.getElementById("user-stats").innerText =
-            `Estudiant: ${user.username} | Monedes: ${user.coins} | Energia: ${user.energy} | ECTS: ${user.ects}`;
+    document.getElementById("user-stats").innerHTML =
+            `<strong>${user.username}</strong> &bull; Coins: <strong>${user.coins}</strong> &bull; Energy: <strong>${user.energy}</strong> &bull; ECTS: <strong>${user.ects}</strong>`;
   }
 
   async function loadUserStats() {
     const token = getToken();
     if (!token) {
       document.getElementById("user-stats").innerHTML =
-              'No has iniciat sessió. <a href="login.html">Fes login per comprar</a>.';
+              'You are not signed in. <a href="index.html">Sign in to make a purchase</a>.';
       return;
     }
 
@@ -50,10 +55,10 @@
         renderStats(user);
       } else {
         document.getElementById("user-stats").innerHTML =
-                'Sessió caducada o invàlida. <a href="login.html">Torna a fer login</a>.';
+                'Session expired or invalid. <a href="index.html">Sign in again</a>.';
       }
     } catch (err) {
-      document.getElementById("user-stats").innerText = "No s'ha pogut carregar l'usuari.";
+      document.getElementById("user-stats").innerText = "Unable to load student stats.";
     }
   }
 
@@ -65,27 +70,33 @@
 
       list.innerHTML = "";
       if (items.length === 0) {
-        list.innerHTML = "<li>No hi ha productes al menú.</li>";
+        list.innerHTML = "<li>No items available on the menu.</li>";
         return;
       }
 
       items.forEach(item => {
         const li = document.createElement("li");
-        li.innerHTML = `${item.name} — Preu: ${item.priceCoins} monedes (+${item.energyRecovery} energia) ` +
-                `<button onclick="buyItem('${item.idItem}')">Comprar</button>`;
+        li.innerHTML = `
+            <div>
+              <strong>${item.name}</strong><br>
+              <small style="color: var(--muted);">${item.priceCoins} coins &bull; +${item.energyRecovery} energy</small>
+            </div>
+            <button class="small" onclick="buyItem('${item.idItem}')">Buy</button>
+          `;
         list.appendChild(li);
       });
     } catch (err) {
-      document.getElementById("message").innerText = "Error carregant el menú de la cafeteria.";
+      document.getElementById("message").innerText = "Error loading the cafeteria menu.";
     }
   }
 
   async function buyItem(producteId) {
     const token = getToken();
     const msg = document.getElementById("message");
+    msg.className = "message";
 
     if (!token) {
-      msg.innerText = "Has d'iniciar sessió abans de comprar.";
+      msg.innerText = "Please sign in before purchasing items.";
       return;
     }
 
@@ -102,20 +113,21 @@
       if (res.ok) {
         const updatedUser = await res.json();
         renderStats(updatedUser);
-        msg.innerText = `Compra feta! Ara tens ${updatedUser.coins} monedes i ${updatedUser.energy} d'energia.`;
+        msg.className = "message success";
+        msg.innerText = `Purchase complete! You now have ${updatedUser.coins} coins and ${updatedUser.energy} energy.`;
       } else {
         const errorText = await res.text();
-        msg.innerText = `No s'ha pogut comprar (${res.status}): ${errorText}`;
+        msg.innerText = `Purchase failed (${res.status}): ${errorText}`;
       }
     } catch (err) {
-      msg.innerText = "Error de connexió amb el servidor.";
+      msg.innerText = "Unable to connect to the server.";
     }
   }
 
   function logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("username");
-    window.location.href = "login.html";
+    window.location.href = "index.html";
   }
 
   loadUserStats();

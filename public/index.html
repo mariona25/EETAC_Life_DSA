@@ -1,17 +1,82 @@
 <!DOCTYPE html>
-<html lang="ca">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
-    <title>EETAC Life - Inici</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - EETAC Life</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        html, body.login-page {
+            background: #111827 url("img.png") center center / cover no-repeat fixed !important;
+        }
+    </style>
 </head>
-<body>
-<h1>EETAC Life (Minidemo Web)</h1>
-<ul>
-    <li><a href="register.html">Registre d'estudiant</a></li>
-    <li><a href="login.html">Iniciar sessió</a></li>
-    <li><a href="profile.html">El meu perfil</a></li>
-    <li><a href="shop.html">Cafeteria (Botiga)</a></li>
-</ul>
-<p><a href="/swagger/">Obrir Swagger UI</a></p>
+
+<body class="login-page">
+<div class="container">
+    <h1>EETAC Life</h1>
+    <p class="subtitle">Sign in to access your student portal.</p>
+
+    <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter your username">
+    </div>
+
+    <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password">
+    </div>
+
+    <button onclick="login()">Sign In</button>
+
+    <p id="message" class="message"></p>
+
+    <div class="register-prompt">
+        Not registered yet? <a href="register.html">Create an account</a>
+    </div>
+</div>
+
+<script>
+    const API_URL = "/dsaApp";
+
+    if (localStorage.getItem("token")) {
+        window.location.href = "dashboard.html";
+    }
+
+    async function login() {
+        const credentials = {
+            username: document.getElementById("username").value.trim(),
+            password: document.getElementById("password").value
+        };
+
+        const msg = document.getElementById("message");
+        msg.className = "message";
+
+        if (!credentials.username || !credentials.password) {
+            msg.innerText = "Please enter both your username and password.";
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/api/estudiants/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(credentials)
+            });
+
+            if (res.ok) {
+                const auth = await res.json();
+                localStorage.setItem("token", auth.token);
+                localStorage.setItem("username", auth.user.username);
+                window.location.href = "dashboard.html";
+            } else {
+                const errorText = await res.text();
+                msg.innerHTML = `Invalid credentials (${res.status}): ${errorText}. <br>Haven't registered yet? <a href="register.html">Register here</a>.`;
+            }
+        } catch (err) {
+            msg.innerText = "Unable to connect to the server.";
+        }
+    }
+</script>
 </body>
 </html>
