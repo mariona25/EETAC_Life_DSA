@@ -1,5 +1,7 @@
 package edu.upc.dsa.domain.repository;
 
+import edu.upc.dsa.domain.dao.UserDAO;
+import edu.upc.dsa.domain.dao.UserDAOImpl;
 import edu.upc.dsa.domain.models.*;
 import edu.upc.dsa.exceptions.BadRequestException;
 import edu.upc.dsa.exceptions.ConflictException;
@@ -21,19 +23,17 @@ public class GameManagerImpl implements GameManager {
     private static GameManager instance;
     private static final Logger logger = Logger.getLogger(GameManagerImpl.class);
 
-    private Map<String, User> users;
+    private UserDAO userDAO;
     private Map<String, CafeteriaItem> cafeteriaItems;
-    private Map<String, String> sessions; // Maps session token -> idUser
+    private Map<String, Integer> sessions; // Maps session token -> idUser (int)
 
-    // Private constructor (Singleton pattern): initializes storage maps and loads the cafeteria menu
     private GameManagerImpl() {
-        this.users = new HashMap<>();
+        this.userDAO = new UserDAOImpl();
         this.cafeteriaItems = new HashMap<>();
         this.sessions = new HashMap<>();
         this.initCafeteriaItems();
     }
 
-    // Returns the single shared instance of GameManagerImpl across the entire backend
     public static GameManager getInstance() {
         if (instance == null) {
             instance = new GameManagerImpl();
@@ -41,7 +41,6 @@ public class GameManagerImpl implements GameManager {
         return instance;
     }
 
-    // Reads resources/cafeteria.txt line by line and populates the cafeteriaItems catalog
     private void initCafeteriaItems() {
         try (InputStream is = getClass().getClassLoader().getResourceAsStream("cafeteria.txt")) {
             if (is == null) {
@@ -60,7 +59,7 @@ public class GameManagerImpl implements GameManager {
                         continue;
                     }
                     if (isFirstLine) {
-                        isFirstLine = false; // Skip header line
+                        isFirstLine = false;
                         continue;
                     }
 
@@ -87,21 +86,18 @@ public class GameManagerImpl implements GameManager {
     // 1. LOOKUP & TRANSLATION METHODS
     // =========================================================================
 
-    // Finds and returns the internal idUser matching a given username
     @Override
-    public String getUserIdByUsername(String username) throws NotFoundException {
+    public int getUserIdByUsername(String username) throws NotFoundException {
         if (username == null || username.trim().isEmpty()) {
             throw new NotFoundException("Username cannot be empty.");
         }
-        for (User user : this.users.values()) {
-            if (user.getUsername().equalsIgnoreCase(username.trim())) {
-                return user.getIdUser();
-            }
+        User user = this.userDAO.findByUsername(username);
+        if (user == null) {
+            throw new NotFoundException("User '" + username + "' not found.");
         }
-        throw new NotFoundException("User '" + username + "' not found.");
+        return user.getIdUser();
     }
 
-    // Finds and returns the internal idItem matching a cafeteria product's name
     @Override
     public String getCafeteriaItemIdByName(String productName) throws NotFoundException {
         if (productName == null || productName.trim().isEmpty()) {
@@ -116,10 +112,9 @@ public class GameManagerImpl implements GameManager {
     }
 
     // =========================================================================
-    // 2. STUDENT MANAGEMENT & AUTHENTICATION
+    // 2. STUDENT MANAGEMENT & AUTHENTICATION (PERSISTED VIA HIBERNATE ORM)
     // =========================================================================
 
-    // Validates input fields, checks for duplicate username/email, creates a new User, and stores it
     @Override
     public User registerUser(Credentials credentials) throws BadRequestException, ConflictException {
         logger.info("Attempting to register user: " + (credentials != null ? credentials.getUsername() : "null"));
@@ -131,15 +126,14 @@ public class GameManagerImpl implements GameManager {
             throw new BadRequestException("Username, email, and password are required.");
         }
 
-        for (User existingUser : this.users.values()) {
-            if (existingUser.getUsername().equalsIgnoreCase(credentials.getUsername().trim())) {
-                logger.warn("Registration failed: username already exists -> " + credentials.getUsername());
-                throw new ConflictException("Username '" + credentials.getUsername() + "' is already taken.");
-            }
-            if (existingUser.getEmail().equalsIgnoreCase(credentials.getEmail().trim())) {
-                logger.warn("Registration failed: email already exists -> " + credentials.getEmail());
-                throw new ConflictException("Email '" + credentials.getEmail() + "' is already registered.");
-            }
+        if (this.userDAO.findByUsername(credentials.getUsername()) != null) {
+            logger.warn("Registration failed: username already exists -> " + credentials.getUsername());
+            throw new ConflictException("Username '" + credentials.getUsername() + "' is already taken.");
+        }
+
+        if (this.userDAO.findByEmail(credentials.getEmail()) != null) {
+            logger.warn("Registration failed: email already exists -> " + credentials.getEmail());
+            throw new ConflictException("Email '" + credentials.getEmail() + "' is already registered.");
         }
 
         User newUser = new User(
@@ -148,12 +142,11 @@ public class GameManagerImpl implements GameManager {
                 credentials.getPassword()
         );
 
-        this.users.put(newUser.getIdUser(), newUser);
-        logger.info("User registered successfully: " + newUser.getUsername() + " (ID: " + newUser.getIdUser() + ")");
+        this.userDAO.save(newUser);
+        logger.info("User registered successfully in MariaDB: " + newUser.getUsername() + " (ID: " + newUser.getIdUser() + ")");
         return newUser;
     }
 
-    // Verifies that the username exists and matches the provided password, returning the User
     @Override
     public User loginUser(Credentials credentials) throws BadRequestException, NotFoundException, UnauthorizedException {
         logger.info("Attempting login for user: " + (credentials != null ? credentials.getUsername() : "null"));
@@ -164,8 +157,11 @@ public class GameManagerImpl implements GameManager {
             throw new BadRequestException("Username and password are required.");
         }
 
-        String idUser = this.getUserIdByUsername(credentials.getUsername());
-        User foundUser = this.users.get(idUser);
+        User foundUser = this.userDAO.findByUsername(credentials.getUsername());
+        if (foundUser == null) {
+            logger.warn("Login failed: user not found -> " + credentials.getUsername());
+            throw new NotFoundException("User '" + credentials.getUsername() + "' not found.");
+        }
 
         if (!foundUser.getPassword().equals(credentials.getPassword())) {
             logger.warn("Login failed: invalid password for user -> " + credentials.getUsername());
@@ -176,15 +172,19 @@ public class GameManagerImpl implements GameManager {
         return foundUser;
     }
 
-    // Retrieves a student's User profile using their username
     @Override
     public User getUserByUsername(String username) throws NotFoundException {
         logger.info("Fetching profile for username: " + username);
-        String idUser = this.getUserIdByUsername(username);
-        return this.users.get(idUser);
+        if (username == null || username.trim().isEmpty()) {
+            throw new NotFoundException("Username cannot be empty.");
+        }
+        User user = this.userDAO.findByUsername(username);
+        if (user == null) {
+            throw new NotFoundException("User '" + username + "' not found.");
+        }
+        return user;
     }
 
-    // Authenticates the user, generates a unique session token, stores the session, and returns AuthResponse
     @Override
     public AuthResponse loginWithToken(Credentials credentials) throws BadRequestException, NotFoundException, UnauthorizedException {
         User foundUser = this.loginUser(credentials);
@@ -194,53 +194,59 @@ public class GameManagerImpl implements GameManager {
         return new AuthResponse(token, foundUser);
     }
 
-    // Extracts the Bearer token from the Authorization header and returns the corresponding authenticated User
     @Override
     public User getUserByToken(String authHeader) throws UnauthorizedException {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             throw new UnauthorizedException("Missing or invalid Authorization header. Expected: 'Bearer <token>'");
         }
         String token = authHeader.substring(7).trim();
-        String idUser = this.sessions.get(token);
+        Integer idUser = this.sessions.get(token);
 
-        if (idUser == null || !this.users.containsKey(idUser)) {
+        if (idUser == null) {
             throw new UnauthorizedException("Invalid or expired session token.");
         }
-        return this.users.get(idUser);
+
+        User user = this.userDAO.findById(idUser);
+        if (user == null) {
+            throw new UnauthorizedException("User associated with session token no longer exists.");
+        }
+        return user;
     }
 
-    // Validates the session token, deletes the user account from storage, and closes all active sessions for that user
     @Override
     public void deleteUserByToken(String authHeader) throws UnauthorizedException {
         User userToDelete = this.getUserByToken(authHeader);
-        String idUser = userToDelete.getIdUser();
+        int idUser = userToDelete.getIdUser();
 
-        this.users.remove(idUser);
+        this.userDAO.delete(userToDelete);
         this.sessions.values().removeIf(id -> id.equals(idUser));
-        logger.info("User deleted via token: " + userToDelete.getUsername());
+        logger.info("User deleted from MariaDB via token: " + userToDelete.getUsername());
     }
 
     // =========================================================================
     // 3. CAMPUS CAFETERIA
     // =========================================================================
 
-    // Returns the full list of available food and drink items in the cafeteria
     @Override
     public List<CafeteriaItem> getCafeteriaCatalog() {
         logger.info("Fetching cafeteria catalog (" + this.cafeteriaItems.size() + " items).");
         return new ArrayList<>(this.cafeteriaItems.values());
     }
 
-    // Processes a cafeteria purchase: checks balance, deducts coins, restores energy, and returns updated User
     @Override
     public User buyCafeteriaItem(CafeteriaOrder order) throws NotFoundException, BadRequestException {
         if (order == null || order.getUserId() == null || order.getProducteId() == null) {
             throw new BadRequestException("Order with valid userId and producteId is required.");
         }
 
-        logger.info("User ID '" + order.getUserId() + "' attempting to buy item ID '" + order.getProducteId() + "'");
+        int userIdInt;
+        try {
+            userIdInt = Integer.parseInt(order.getUserId());
+        } catch (NumberFormatException e) {
+            throw new BadRequestException("Invalid userId format. Expected numeric ID.");
+        }
 
-        User user = this.users.get(order.getUserId());
+        User user = this.userDAO.findById(userIdInt);
         if (user == null) {
             logger.warn("Purchase failed: user not found -> " + order.getUserId());
             throw new NotFoundException("User with ID '" + order.getUserId() + "' not found.");
@@ -253,14 +259,15 @@ public class GameManagerImpl implements GameManager {
         }
 
         if (user.getCoins() < item.getPriceCoins()) {
-            logger.warn("Purchase failed: insufficient coins for user " + user.getUsername()
-                    + " (has " + user.getCoins() + ", needs " + item.getPriceCoins() + ")");
             throw new BadRequestException("Insufficient coins. Required: " + item.getPriceCoins() + ", available: " + user.getCoins());
         }
 
         user.setCoins(user.getCoins() - item.getPriceCoins());
-        int updatedEnergy = Math.min(100, user.getEnergy() + item.getEnergyRecovery()); //MIRAR QUINA ENERGIA MÀXIMA VOLEM POSAR
+        int updatedEnergy = Math.min(100, user.getEnergy() + item.getEnergyRecovery());
         user.setEnergy(updatedEnergy);
+
+        // Persistim els nous valors de monedes i energia a MariaDB!
+        this.userDAO.update(user);
 
         logger.info("Purchase successful: " + user.getUsername() + " bought " + item.getName()
                 + ". Remaining coins: " + user.getCoins() + ", current energy: " + user.getEnergy());
@@ -271,25 +278,22 @@ public class GameManagerImpl implements GameManager {
     // 4. UTILITY & TESTING METHODS
     // =========================================================================
 
-    // Returns the total number of registered users
     @Override
     public int numUsers() {
-        return this.users.size();
+        return this.userDAO.count();
     }
 
-    // Returns the total number of items in the cafeteria catalog
     @Override
     public int numCafeteriaItems() {
         return this.cafeteriaItems.size();
     }
 
-    // Resets all stored users, sessions, and reloads the initial cafeteria catalog (used in JUnit tests)
     @Override
     public void clear() {
-        this.users.clear();
+        this.userDAO.deleteAll();
         this.cafeteriaItems.clear();
         this.initCafeteriaItems();
         this.sessions.clear();
-        logger.info("GameManager state cleared and cafeteria items re-initialized.");
+        logger.info("GameManager state cleared (MariaDB users table emptied) and cafeteria items re-initialized.");
     }
 }

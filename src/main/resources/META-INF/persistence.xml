@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="http://xmlns.jcp.org/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/persistence
+             http://xmlns.jcp.org/xml/ns/persistence/persistence_2_2.xsd"
+             version="2.2">
+
+    <persistence-unit name="EETACLifePU">
+        <properties>
+            <!-- Connexió a MariaDB -->
+            <property name="javax.persistence.jdbc.driver" value="org.mariadb.jdbc.Driver"/>
+            <property name="javax.persistence.jdbc.url" value="jdbc:mariadb://localhost:3306/eetac_life_db"/>
+            <property name="javax.persistence.jdbc.user" value="usuari"/>
+            <property name="javax.persistence.jdbc.password" value="pass1234"/>
+
+            <!-- Dialèctic de MariaDB i creació automàtica de taules -->
+            <property name="hibernate.dialect" value="org.hibernate.dialect.MariaDB106Dialect"/>
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.show_sql" value="true"/>
+        </properties>
+    </persistence-unit>
+</persistence>

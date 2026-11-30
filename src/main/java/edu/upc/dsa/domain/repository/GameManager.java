@@ -19,7 +19,7 @@ public interface GameManager {
     void deleteUserByToken(String authHeader) throws UnauthorizedException;
 
     // 2. TRADUCCIÓ NOM -> ID INTERN
-    String getUserIdByUsername(String username) throws NotFoundException;
+    int getUserIdByUsername(String username) throws NotFoundException;
     String getCafeteriaItemIdByName(String productName) throws NotFoundException;
 
     // 3. CAFETERIA DEL CAMPUS
