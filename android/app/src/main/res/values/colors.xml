@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Paleta principal en AMARILLO (#FFD600) -->
+    <color name="eetac_primary">#FFD600</color>
+    <color name="eetac_primary_dark">#C7A500</color>
+    <color name="eetac_primary_light">#FFF9D6</color>
+    <color name="eetac_accent">#FF9100</color>
+    <color name="eetac_energy">#2E7D32</color>
 
-    <color name="eetac_bg">#FFF5F7FB</color>
-    <color name="eetac_surface">#FFFFFFFF</color>
-    <color name="eetac_text">#FF192840</color>
-    <color name="eetac_muted">#FF65738A</color>
-    <color name="eetac_accent">#FF304A87</color>
-    <color name="eetac_border">#FFDCE5F0</color>
+    <!-- Nombres usados por las vistas existentes (Inicio, Perfil, Tienda y bg_card) -->
+    <color name="eetac_bg">#FFFDF5</color>
+    <color name="eetac_surface">#FFFFFF</color>
+    <color name="eetac_border">#EFE6C2</color>
+    <color name="eetac_text">#1F1B0D</color>
+    <color name="eetac_muted">#6E6547</color>
+
+    <!-- Alias de soporte -->
+    <color name="bg_screen">#FFFDF5</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="stroke_subtle">#EFE6C2</color>
+    <color name="text_primary">#1F1B0D</color>
+    <color name="text_secondary">#6E6547</color>
+    <color name="danger_red">#D32F2F</color>
+    <color name="white">#FFFFFF</color>
 </resources>
