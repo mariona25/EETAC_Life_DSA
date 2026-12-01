@@ -20,7 +20,7 @@ public interface GameManager {
 
     // 2. TRADUCCIÓ NOM -> ID INTERN
     int getUserIdByUsername(String username) throws NotFoundException;
-    String getCafeteriaItemIdByName(String productName) throws NotFoundException;
+    int getCafeteriaItemIdByName(String productName) throws NotFoundException;
 
     // 3. CAFETERIA DEL CAMPUS
     List<CafeteriaItem> getCafeteriaCatalog();

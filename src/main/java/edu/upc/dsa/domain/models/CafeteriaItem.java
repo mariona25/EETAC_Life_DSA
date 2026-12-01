@@ -1,23 +1,33 @@
 package edu.upc.dsa.domain.models;
 
 import edu.upc.dsa.util.RandomUtils;
+import javax.persistence.*;
 
 /**
  * Domain model representing a food or drink item available in the EETAC cafeteria.
  */
+
+@Entity
+@Table(name = "cafeteria_items")
 public class CafeteriaItem {
-    private String idItem;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private int idItem;
+    @Column(unique = true, nullable = false, length = 100)
     private String name;
+    @Column(name = "price_coins", nullable = false)
     private int priceCoins;
+    @Column(name = "energy_recovery", nullable = false)
     private int energyRecovery;
 
     // 1. Empty constructor (required by Jersey/Jackson for JSON serialization; generates an automatic ID)
     public CafeteriaItem() {
-        this.idItem = RandomUtils.getId();
+        //this.idItem = RandomUtils.getId();
     }
 
     // 2. Full constructor (useful for initializing catalog items with fixed IDs like "caf_1")
-    public CafeteriaItem(String idItem, String name, int priceCoins, int energyRecovery) {
+    public CafeteriaItem(int idItem, String name, int priceCoins, int energyRecovery) {
         this.idItem = idItem;
         this.name = name;
         this.priceCoins = priceCoins;
@@ -33,8 +43,8 @@ public class CafeteriaItem {
     }
 
     // Getters and Setters
-    public String getIdItem() { return idItem; }
-    public void setIdItem(String idItem) { this.idItem = idItem; }
+    public int getIdItem() { return idItem; }
+    public void setIdItem(int idItem) { this.idItem = idItem; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

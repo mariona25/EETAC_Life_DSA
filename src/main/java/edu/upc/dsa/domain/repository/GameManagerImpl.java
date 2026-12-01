@@ -1,5 +1,7 @@
 package edu.upc.dsa.domain.repository;
 
+import edu.upc.dsa.domain.dao.CafeteriaItemDAO;
+import edu.upc.dsa.domain.dao.CafeteriaItemDAOImpl;
 import edu.upc.dsa.domain.dao.UserDAO;
 import edu.upc.dsa.domain.dao.UserDAOImpl;
 import edu.upc.dsa.domain.models.*;
@@ -13,7 +15,6 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,12 +25,12 @@ public class GameManagerImpl implements GameManager {
     private static final Logger logger = Logger.getLogger(GameManagerImpl.class);
 
     private UserDAO userDAO;
-    private Map<String, CafeteriaItem> cafeteriaItems;
+    private CafeteriaItemDAO cafeteriaItemDAO;
     private Map<String, Integer> sessions; // Maps session token -> idUser (int)
 
     private GameManagerImpl() {
         this.userDAO = new UserDAOImpl();
-        this.cafeteriaItems = new HashMap<>();
+        this.cafeteriaItemDAO = new CafeteriaItemDAOImpl();
         this.sessions = new HashMap<>();
         this.initCafeteriaItems();
     }
@@ -42,10 +43,16 @@ public class GameManagerImpl implements GameManager {
     }
 
     private void initCafeteriaItems() {
+        // Només carreguem des de cafeteria.txt si la taula de MariaDB està buida
+        if (this.cafeteriaItemDAO.count() > 0) {
+            logger.info("Cafeteria catalog already exists in MariaDB (" + this.cafeteriaItemDAO.count() + " items).");
+            return;
+        }
+
         try (InputStream is = getClass().getClassLoader().getResourceAsStream("cafeteria.txt")) {
             if (is == null) {
                 logger.error("cafeteria.txt not found in resources! Loading default fallback item.");
-                this.cafeteriaItems.put("caf_1", new CafeteriaItem("caf_1", "Cafè amb llet", 10, 15));
+                this.cafeteriaItemDAO.save(new CafeteriaItem("Cafè amb llet", 10, 15));
                 return;
             }
 
@@ -64,19 +71,19 @@ public class GameManagerImpl implements GameManager {
                     }
 
                     String[] parts = line.split(";");
-                    if (parts.length == 4) {
-                        String id = parts[0].trim();
-                        String name = parts[1].trim();
-                        int price = Integer.parseInt(parts[2].trim());
-                        int energy = Integer.parseInt(parts[3].trim());
+                    if (parts.length == 3) {
+                        // parts[0] era l'ID antic ("caf_1"), ara l'ID el genera MariaDB automàticament
+                        String name = parts[0].trim();
+                        int price = Integer.parseInt(parts[1].trim());
+                        int energy = Integer.parseInt(parts[2].trim());
 
-                        this.cafeteriaItems.put(id, new CafeteriaItem(id, name, price, energy));
+                        this.cafeteriaItemDAO.save(new CafeteriaItem(name, price, energy));
                     } else {
                         logger.warn("Skipping malformed line in cafeteria.txt: " + line);
                     }
                 }
             }
-            logger.info("Cafeteria catalog initialized from cafeteria.txt with " + this.cafeteriaItems.size() + " items.");
+            logger.info("Cafeteria catalog initialized in MariaDB from cafeteria.txt with " + this.cafeteriaItemDAO.count() + " items.");
         } catch (Exception e) {
             logger.error("Error reading cafeteria.txt", e);
         }
@@ -99,16 +106,15 @@ public class GameManagerImpl implements GameManager {
     }
 
     @Override
-    public String getCafeteriaItemIdByName(String productName) throws NotFoundException {
+    public int getCafeteriaItemIdByName(String productName) throws NotFoundException {
         if (productName == null || productName.trim().isEmpty()) {
             throw new NotFoundException("Product name cannot be empty.");
         }
-        for (CafeteriaItem item : this.cafeteriaItems.values()) {
-            if (item.getName().equalsIgnoreCase(productName.trim())) {
-                return item.getIdItem();
-            }
+        CafeteriaItem item = this.cafeteriaItemDAO.findByName(productName);
+        if (item == null) {
+            throw new NotFoundException("Cafeteria item '" + productName + "' not found.");
         }
-        throw new NotFoundException("Cafeteria item '" + productName + "' not found.");
+        return item.getIdItem();
     }
 
     // =========================================================================
@@ -229,30 +235,24 @@ public class GameManagerImpl implements GameManager {
 
     @Override
     public List<CafeteriaItem> getCafeteriaCatalog() {
-        logger.info("Fetching cafeteria catalog (" + this.cafeteriaItems.size() + " items).");
-        return new ArrayList<>(this.cafeteriaItems.values());
+        List<CafeteriaItem> items = this.cafeteriaItemDAO.findAll();
+        logger.info("Fetching cafeteria catalog from MariaDB (" + items.size() + " items).");
+        return items;
     }
 
     @Override
     public User buyCafeteriaItem(CafeteriaOrder order) throws NotFoundException, BadRequestException {
-        if (order == null || order.getUserId() == null || order.getProducteId() == null) {
+        if (order == null || order.getUserId() <= 0 || order.getProducteId() <= 0) {
             throw new BadRequestException("Order with valid userId and producteId is required.");
         }
 
-        int userIdInt;
-        try {
-            userIdInt = Integer.parseInt(order.getUserId());
-        } catch (NumberFormatException e) {
-            throw new BadRequestException("Invalid userId format. Expected numeric ID.");
-        }
-
-        User user = this.userDAO.findById(userIdInt);
+        User user = this.userDAO.findById(order.getUserId());
         if (user == null) {
             logger.warn("Purchase failed: user not found -> " + order.getUserId());
             throw new NotFoundException("User with ID '" + order.getUserId() + "' not found.");
         }
 
-        CafeteriaItem item = this.cafeteriaItems.get(order.getProducteId());
+        CafeteriaItem item = this.cafeteriaItemDAO.findById(order.getProducteId());
         if (item == null) {
             logger.warn("Purchase failed: cafeteria item not found -> " + order.getProducteId());
             throw new NotFoundException("Cafeteria item '" + order.getProducteId() + "' not found.");
@@ -268,6 +268,7 @@ public class GameManagerImpl implements GameManager {
 
         // Persistim els nous valors de monedes i energia a MariaDB!
         this.userDAO.update(user);
+        this.cafeteriaItemDAO.saveOrder(order);
 
         logger.info("Purchase successful: " + user.getUsername() + " bought " + item.getName()
                 + ". Remaining coins: " + user.getCoins() + ", current energy: " + user.getEnergy());
@@ -285,15 +286,15 @@ public class GameManagerImpl implements GameManager {
 
     @Override
     public int numCafeteriaItems() {
-        return this.cafeteriaItems.size();
+        return this.cafeteriaItemDAO.count();
     }
 
     @Override
     public void clear() {
         this.userDAO.deleteAll();
-        this.cafeteriaItems.clear();
+        this.cafeteriaItemDAO.deleteAll();
         this.initCafeteriaItems();
         this.sessions.clear();
-        logger.info("GameManager state cleared (MariaDB users table emptied) and cafeteria items re-initialized.");
+        logger.info("GameManager state cleared (MariaDB tables emptied) and cafeteria items re-initialized.");
     }
 }

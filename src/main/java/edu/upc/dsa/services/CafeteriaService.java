@@ -20,8 +20,8 @@ import javax.ws.rs.core.Response;
 import java.util.List;
 
 /**
- - Servei REST per gestionar el menú i les compres a la cafeteria de l'EETAC.
- - Ruta base: /api/cafeteria
+ * Servei REST per gestionar el menú i les compres a la cafeteria de l'EETAC.
+ * Ruta base: /api/cafeteria
  */
 @Api(value = "/api/cafeteria", description = "Endpoint for EETAC Cafeteria Menu and Purchases")
 @Path("/api/cafeteria")
@@ -34,11 +34,11 @@ public class CafeteriaService {
     }
 
     /**
-     - PETICIÓ: GET /api/cafeteria/menu
-     - QUÈ FA: Obté la llista completa de productes disponibles a la cafeteria.
-     - DEMANA: Res (no requereix paràmetres ni Body).
-     - RETORNA:
-     -   - 200 OK: Llista en format JSON d'objectes CafeteriaItem (idItem, name, priceCoins, energyRecovery).
+     * PETICIÓ: GET /api/cafeteria/menu
+     * QUÈ FA: Obté la llista completa de productes disponibles a la cafeteria.
+     * DEMANA: Res (no requereix paràmetres ni Body).
+     * RETORNA:
+     *   - 200 OK: Llista en format JSON d'objectes CafeteriaItem (idItem, name, priceCoins, energyRecovery).
      */
     @GET
     @Path("/menu")
@@ -54,16 +54,16 @@ public class CafeteriaService {
     }
 
     /**
-     - PETICIÓ: POST /api/cafeteria/compres
-     - QUÈ FA: Processa la compra d'un producte per a l'estudiant autenticat mitjançant el seu token.
-     - DEMANA:
-     -   - Header: Authorization: Bearer <token>
-     -   - Body JSON: Objecte CafeteriaOrder amb { "producteId": "..." } (el userId l'omple el servidor).
-     - RETORNA:
-     -   - 200 OK: L'objecte User actualitzat amb les noves monedes i la nova energia (màxim 100).
-     -   - 400 Bad Request: Si falta el producteId o l'estudiant no té prou monedes.
-     -   - 401 Unauthorized: Si falta la capçalera Authorization o el token no és vàlid.
-     -   - 404 Not Found: Si el producteId no existeix al catàleg de la cafeteria.
+     * PETICIÓ: POST /api/cafeteria/compres
+     * QUÈ FA: Processa la compra d'un producte per a l'estudiant autenticat mitjançant el seu token.
+     * DEMANA:
+     *   - Header: Authorization: Bearer <token>
+     *   - Body JSON: Objecte CafeteriaOrder amb { "producteId": 1 } (el userId l'omple el servidor).
+     * RETORNA:
+     *   - 200 OK: L'objecte User actualitzat amb les noves monedes i la nova energia (màxim 100).
+     *   - 400 Bad Request: Si falta el producteId o l'estudiant no té prou monedes.
+     *   - 401 Unauthorized: Si falta la capçalera Authorization o el token no és vàlid.
+     *   - 404 Not Found: Si el producteId no existeix al catàleg de la cafeteria.
      */
     @POST
     @Path("/compres")
@@ -81,8 +81,8 @@ public class CafeteriaService {
             // 1. Identifiquem l'usuari real a partir del seu token de sessió
             User user = this.gm.getUserByToken(authHeader);
 
-            if (order == null || order.getProducteId() == null || order.getProducteId().trim().isEmpty()) {
-                return Response.status(400).entity("producteId is required in the JSON body.").build();
+            if (order == null || order.getProducteId() <= 0) {
+                return Response.status(400).entity("Valid producteId is required in the JSON body.").build();
             }
 
             // 2. Assignem de forma segura l'ID real de l'usuari al teu CafeteriaOrder
