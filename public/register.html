@@ -59,6 +59,12 @@
             return;
         }
 
+        const strongPasswordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+        if (!strongPasswordRegex.test(credentials.password)) {
+            msg.innerText = "Password must be at least 8 characters long and include an uppercase letter, a number, and a special character.";
+            return;
+        }
+
         try {
             const res = await fetch(`${API_URL}/api/estudiants/registre`, {
                 method: "POST",

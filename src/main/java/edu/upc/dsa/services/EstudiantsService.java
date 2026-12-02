@@ -52,6 +52,12 @@ public class EstudiantsService {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response register(Credentials credentials) {
+        if (credentials == null || credentials.getPassword() == null
+                || !credentials.getPassword().matches("^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$")) {
+            return Response.status(400)
+                    .entity("Password must be at least 8 characters long and include an uppercase letter, a number, and a special character.")
+                    .build();
+        }
         try {
             User user = this.gm.registerUser(credentials);
             return Response.status(201).entity(user).build();
