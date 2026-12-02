@@ -27,7 +27,8 @@
         <input type="password" id="password" placeholder="Enter your password">
     </div>
 
-    <button onclick="login()">Sign In</button>
+    <button id="submitBtn" onclick="login()">Sign In</button>
+    <div id="loader" class="spinner hidden"></div>
 
     <p id="message" class="message"></p>
 
@@ -50,12 +51,18 @@
         };
 
         const msg = document.getElementById("message");
+        const loader = document.getElementById("loader");
+        const btn = document.getElementById("submitBtn");
         msg.className = "message";
 
         if (!credentials.username || !credentials.password) {
             msg.innerText = "Please enter both your username and password.";
             return;
         }
+
+        loader.classList.remove("hidden");
+        btn.disabled = true;
+        msg.innerText = "Connecting to server...";
 
         try {
             const res = await fetch(`${API_URL}/api/estudiants/login`, {
@@ -76,6 +83,9 @@
             }
         } catch (err) {
             msg.innerText = "Unable to connect to the server.";
+        } finally {
+            loader.classList.add("hidden");
+            btn.disabled = false;
         }
     }
 </script>
