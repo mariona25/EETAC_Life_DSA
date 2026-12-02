@@ -9,32 +9,65 @@
 <body>
 <div class="container">
     <h1>EETAC Life</h1>
-    <p class="subtitle" id="welcome-text">Welcome back!</p>
+    <p class="subtitle" id="welcome-text">Checking your session...</p>
+    <div id="loader" class="spinner"></div>
 
-    <div class="nav-links">
-        <a href="profile.html" class="nav-card">My Profile & Stats</a>
-        <a href="shop.html" class="nav-card">Cafeteria (Shop)</a>
-        <a href="/swagger" class="nav-card">Open Swagger UI</a>
+    <div id="dashboard-content" class="hidden">
+        <div class="nav-links">
+            <a href="profile.html" class="nav-card">My Profile & Stats</a>
+            <a href="shop.html" class="nav-card">Cafeteria (Shop)</a>
+        </div>
+
+        <button class="secondary" onclick="logout()">Sign Out</button>
     </div>
-
-    <button class="secondary" onclick="logout()">Sign Out</button>
 </div>
 
 <script>
-    const token = localStorage.getItem("token");
-    const username = localStorage.getItem("username");
-
-    if (!token) {
-        window.location.href = "index.html";
-    } else if (username) {
-        document.getElementById("welcome-text").innerText = `Welcome back, ${username}!`;
-    }
+    const API_URL = "/dsaApp";
 
     function logout() {
         localStorage.removeItem("token");
         localStorage.removeItem("username");
         window.location.href = "index.html";
     }
+
+    async function initDashboard() {
+        const token = localStorage.getItem("token");
+        const username = localStorage.getItem("username");
+        const loader = document.getElementById("loader");
+        const content = document.getElementById("dashboard-content");
+        const welcome = document.getElementById("welcome-text");
+
+        if (!token) {
+            window.location.href = "index.html";
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/api/estudiants/me`, {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+
+            if (res.status === 401) {
+                logout();
+                return;
+            }
+
+            if (res.ok) {
+                const user = await res.json();
+                welcome.innerText = `Welcome back, ${user.username || username}!`;
+            } else {
+                welcome.innerText = username ? `Welcome back, ${username}!` : "Welcome back!";
+            }
+        } catch (err) {
+            welcome.innerText = "Unable to verify session with the server.";
+        } finally {
+            loader.classList.add("hidden");
+            content.classList.remove("hidden");
+        }
+    }
+
+    initDashboard();
 </script>
 </body>
 </html>

@@ -11,7 +11,9 @@
     <h1>Student Profile</h1>
     <p class="subtitle">Your academic and campus stats</p>
 
-    <div id="profile-data">Loading profile...</div>
+    <div id="loader" class="spinner"></div>
+    <p id="status-msg" class="message">Loading profile...</p>
+    <div id="profile-data" class="hidden"></div>
     <p id="message" class="message"></p>
 
     <div style="margin-top: 20px;">
@@ -27,26 +29,73 @@
 
 <script>
     const API_URL = "/dsaApp";
+    let isLoadingProfile = false;
 
-    async function loadProfile() {
+    function clearSessionAndRedirect() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+        window.location.href = "index.html";
+    }
+
+    async function fetchProfileWithTimeout(token, timeoutMs = 12000) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+        try {
+            const res = await fetch(`${API_URL}/api/estudiants/me`, {
+                headers: { "Authorization": `Bearer ${token}` },
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            return res;
+        } catch (err) {
+            clearTimeout(timeoutId);
+            throw err;
+        }
+    }
+
+    async function loadProfile(isRetry = false) {
+        if (isLoadingProfile) return;
+
         const token = localStorage.getItem("token");
         const container = document.getElementById("profile-data");
+        const loader = document.getElementById("loader");
+        const statusMsg = document.getElementById("status-msg");
 
         if (!token) {
             window.location.href = "index.html";
             return;
         }
 
+        isLoadingProfile = true;
+        loader.classList.remove("hidden");
+        container.classList.add("hidden");
+        statusMsg.className = "message";
+        statusMsg.innerText = isRetry ? "Retrying connection..." : "Loading profile...";
+
         try {
-            const res = await fetch(`${API_URL}/api/estudiants/me`, {
-                headers: { "Authorization": `Bearer ${token}` }
-            });
+            let res;
+            try {
+                res = await fetchProfileWithTimeout(token, 12000);
+            } catch (firstErr) {
+                // Primer reintent automàtic si triga massa o cau a la primera
+                statusMsg.innerText = "Server took a moment, retrying automatically...";
+                res = await fetchProfileWithTimeout(token, 12000);
+            }
+
+            if (res.status === 401) {
+                clearSessionAndRedirect();
+                return;
+            }
 
             if (res.ok) {
                 const user = await res.json();
                 const minigames = (user.passedMinigames && user.passedMinigames.length > 0)
                     ? user.passedMinigames.join(", ")
                     : "None";
+
+                statusMsg.className = "message success";
+                statusMsg.innerText = "Profile loaded!";
 
                 container.innerHTML = `
             <ul class="clean-list">
@@ -60,12 +109,20 @@
               <li><strong>Completed Minigames:</strong> <span>${minigames}</span></li>
             </ul>
           `;
+                container.classList.remove("hidden");
             } else {
-                const errorText = await res.text();
-                container.innerHTML = `Invalid session (${res.status}: ${errorText}). <a href="index.html">Sign in again</a>.`;
+                const errorText = (await res.text()).trim();
+                statusMsg.innerHTML = `${errorText || "Could not load your profile."} <a href="index.html">Sign in again</a>.`;
             }
         } catch (err) {
-            container.innerText = "Unable to connect to the server.";
+            if (err.name === "AbortError") {
+                statusMsg.innerHTML = `Server is taking too long to respond. <a href="#" onclick="loadProfile(true); return false;">Try again</a>.`;
+            } else {
+                statusMsg.innerHTML = `Unable to connect to the server. <a href="#" onclick="loadProfile(true); return false;">Try again</a>.`;
+            }
+        } finally {
+            loader.classList.add("hidden");
+            isLoadingProfile = false;
         }
     }
 
@@ -75,11 +132,19 @@
         if (!confirm("Are you sure you want to permanently delete your account?")) return;
 
         const msg = document.getElementById("message");
+        const loader = document.getElementById("loader");
+        loader.classList.remove("hidden");
+
         try {
             const res = await fetch(`${API_URL}/api/estudiants/me`, {
                 method: "DELETE",
                 headers: { "Authorization": `Bearer ${token}` }
             });
+
+            if (res.status === 401) {
+                clearSessionAndRedirect();
+                return;
+            }
 
             if (res.ok) {
                 localStorage.removeItem("token");
@@ -87,18 +152,18 @@
                 alert("Account deleted successfully.");
                 window.location.href = "register.html";
             } else {
-                const errorText = await res.text();
-                msg.innerText = `Error (${res.status}): ${errorText}`;
+                const errorText = (await res.text()).trim();
+                msg.innerText = errorText || "Could not delete the account.";
             }
         } catch (err) {
             msg.innerText = "Unable to connect to the server.";
+        } finally {
+            loader.classList.add("hidden");
         }
     }
 
     function logout() {
-        localStorage.removeItem("token");
-        localStorage.removeItem("username");
-        window.location.href = "index.html";
+        clearSessionAndRedirect();
     }
 
     loadProfile();
