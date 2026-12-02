@@ -42,11 +42,11 @@
         localStorage.setItem("username", auth.user.username);
         window.location.href = "shop.html";
       } else {
-        const errorText = await res.text();
-        msg.innerText = `Error (${res.status}): ${errorText}`;
+        const errorText = (await res.text()).trim();
+        msg.innerText = errorText || "Invalid username or password.";
       }
     } catch (err) {
-      msg.innerText = "Error de connexió amb el servidor.";
+      msg.innerText = "Unable to connect to the server.";
     }
   }
 </script>

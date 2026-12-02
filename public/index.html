@@ -70,8 +70,9 @@
                 localStorage.setItem("username", auth.user.username);
                 window.location.href = "dashboard.html";
             } else {
-                const errorText = await res.text();
-                msg.innerHTML = `Invalid credentials (${res.status}): ${errorText}. <br>Haven't registered yet? <a href="register.html">Register here</a>.`;
+                const errorText = (await res.text()).trim();
+                const detail = errorText || "Invalid username or password.";
+                msg.innerHTML = `${detail} <br>Haven't registered yet? <a href="register.html">Register here</a>.`;
             }
         } catch (err) {
             msg.innerText = "Unable to connect to the server.";

@@ -71,8 +71,8 @@
                 msg.className = "message success";
                 msg.innerHTML = `Account created for ${user.username} (Coins: ${user.coins}, Energy: ${user.energy}). <a href="index.html">Sign in now</a>.`;
             } else {
-                const errorText = await res.text();
-                msg.innerText = `Registration failed (${res.status}): ${errorText}`;
+                const errorText = (await res.text()).trim();
+                msg.innerText = errorText || "Could not complete registration. Please check your details and try again.";
             }
         } catch (err) {
             msg.innerText = "Unable to connect to the server.";
