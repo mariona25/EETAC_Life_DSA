@@ -1,52 +1,34 @@
 package edu.upc.dsa.domain.models;
 
-import edu.upc.dsa.util.RandomUtils;
 import java.util.ArrayList;
-import javax.persistence.*;
 import java.util.List;
 
-@Entity
-@Table(name = "users")
 public class User {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
     private int idUser;
-    @Column(unique = true, nullable = false, length = 50)
     private String username;
-    @Column(unique = true, nullable = false, length = 100)
     private String email;
-    @Column(nullable = false)
     private String password;
     private int ects;
     private int energy;
     private int coins;
-    @Column(name = "is_graduated")
     private boolean isGraduated;
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "user_passed_minigames", joinColumns = @JoinColumn(name = "id_user"))
-    @Column(name = "minigame_name")
     private List<String> passedMinigames;
 
-    // 1. Empty constructor (required by Jersey/Jackson for JSON serialization; generates an automatic ID and default stats)
     public User() {
-        //this.idUser = RandomUtils.getId();
         this.ects = 0;
-        this.energy = 100; //PENDENT A CANVIAR SEGONS ELS VALORS QUE DECIDIM
-        this.coins = 20; //PENDENT A CANVIAR SEGONS ELS VALORS QUE DECIDIM
+        this.energy = 100;
+        this.coins = 20;
         this.isGraduated = false;
         this.passedMinigames = new ArrayList<>();
     }
 
-    // 2. Constructor for creating a new user (includes username, email, and password)
     public User(String username, String email, String password) {
-        this(); // Calls the empty constructor to generate the ID and set 0 ECTS, 100 Energy, 20 Coins
+        this();
         this.username = username;
         this.email = email;
         this.password = password;
     }
 
-    // Getters and Setters
     public int getIdUser() { return idUser; }
     public void setIdUser(int idUser) { this.idUser = idUser; }
 

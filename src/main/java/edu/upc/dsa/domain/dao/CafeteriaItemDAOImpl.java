@@ -1,123 +1,102 @@
 package edu.upc.dsa.domain.dao;
 
+import edu.upc.dsa.db.orm.FactorySession;
+import edu.upc.dsa.db.orm.Session;
 import edu.upc.dsa.domain.models.CafeteriaItem;
 import edu.upc.dsa.domain.models.CafeteriaOrder;
 
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.NoResultException;
-import javax.persistence.Persistence;
+import java.util.HashMap;
 import java.util.List;
 
 public class CafeteriaItemDAOImpl implements CafeteriaItemDAO {
 
-    private static final EntityManagerFactory emf = Persistence.createEntityManagerFactory("EETACLifePU");
-
     @Override
     public CafeteriaItem save(CafeteriaItem item) {
-        EntityManager em = emf.createEntityManager();
+        Session session = null;
         try {
-            em.getTransaction().begin();
-            em.persist(item);
-            em.getTransaction().commit();
+            session = FactorySession.openSession();
+            session.save(item);
             return item;
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw e;
         } finally {
-            em.close();
+            if (session != null) session.close();
         }
     }
 
     @Override
     public CafeteriaItem findById(int id) {
-        EntityManager em = emf.createEntityManager();
+        Session session = null;
         try {
-            return em.find(CafeteriaItem.class, id);
+            session = FactorySession.openSession();
+            return (CafeteriaItem) session.get(CafeteriaItem.class, id);
         } finally {
-            em.close();
+            if (session != null) session.close();
         }
     }
 
     @Override
     public CafeteriaItem findByName(String name) {
-        EntityManager em = emf.createEntityManager();
+        Session session = null;
         try {
-            return em.createQuery("SELECT c FROM CafeteriaItem c WHERE LOWER(c.name) = LOWER(:name)", CafeteriaItem.class)
-                    .setParameter("name", name.trim())
-                    .getSingleResult();
-        } catch (NoResultException e) {
-            return null;
+            session = FactorySession.openSession();
+            HashMap<String, Object> params = new HashMap<>();
+            params.put("name", name.trim());
+            List<CafeteriaItem> items = session.findAll(CafeteriaItem.class, params);
+            return items.isEmpty() ? null : items.get(0);
         } finally {
-            em.close();
+            if (session != null) session.close();
         }
     }
 
     @Override
     public List<CafeteriaItem> findAll() {
-        EntityManager em = emf.createEntityManager();
+        Session session = null;
         try {
-            return em.createQuery("SELECT c FROM CafeteriaItem c", CafeteriaItem.class).getResultList();
+            session = FactorySession.openSession();
+            return session.findAll(CafeteriaItem.class);
         } finally {
-            em.close();
+            if (session != null) session.close();
         }
     }
 
     @Override
     public int count() {
-        EntityManager em = emf.createEntityManager();
-        try {
-            Long total = em.createQuery("SELECT COUNT(c) FROM CafeteriaItem c", Long.class).getSingleResult();
-            return total.intValue();
-        } finally {
-            em.close();
-        }
+        return findAll().size();
     }
 
     @Override
     public void deleteAll() {
-        EntityManager em = emf.createEntityManager();
-        try {
-            em.getTransaction().begin();
-            List<CafeteriaItem> all = em.createQuery("SELECT c FROM CafeteriaItem c", CafeteriaItem.class).getResultList();
-            for (CafeteriaItem c : all) {
-                em.remove(c);
+        for (CafeteriaItem c : findAll()) {
+            Session session = null;
+            try {
+                session = FactorySession.openSession();
+                session.delete(c);
+            } finally {
+                if (session != null) session.close();
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw e;
-        } finally {
-            em.close();
         }
     }
 
     @Override
     public void saveOrder(CafeteriaOrder order) {
-        EntityManager em = emf.createEntityManager();
+        Session session = null;
         try {
-            em.getTransaction().begin();
-            em.persist(order);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw e;
+            session = FactorySession.openSession();
+            session.save(order);
         } finally {
-            em.close();
+            if (session != null) session.close();
         }
     }
 
     @Override
     public List<CafeteriaOrder> findOrdersByUserId(int userId) {
-        EntityManager em = emf.createEntityManager();
+        Session session = null;
         try {
-            return em.createQuery(
-                            "SELECT o FROM CafeteriaOrder o WHERE o.userId = :userId ORDER BY o.orderDate DESC",
-                            CafeteriaOrder.class)
-                    .setParameter("userId", userId)
-                    .getResultList();
+            session = FactorySession.openSession();
+            HashMap<String, Object> params = new HashMap<>();
+            params.put("userId", userId);
+            return session.findAll(CafeteriaOrder.class, params);
         } finally {
-            em.close();
+            if (session != null) session.close();
         }
     }
 }
