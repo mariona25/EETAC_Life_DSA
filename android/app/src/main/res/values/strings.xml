@@ -32,7 +32,7 @@
     <string name="profile_in_progress">Studies in progress</string>
     <string name="profile_completed">Mini-games completed: %1$d</string>
 
-    <string name="shop_title">Cafeteria</string>
+    <string name="shop_title">Shop</string>
     <string name="shop_subtitle">Recover energy using your campus coins.</string>
     <string name="shop_catalog_title">Available menu</string>
     <string name="shop_menu_hint">Select an item to buy it.</string>

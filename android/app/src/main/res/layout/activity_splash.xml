@@ -36,7 +36,7 @@
                 android:id="@+id/ivSplashLogo"
                 android:layout_width="140dp"
                 android:layout_height="140dp"
-                android:contentDescription="Logo EETAC Life"
+                android:contentDescription="EETAC Life Logo"
                 android:src="@mipmap/ic_launcher" />
 
             <TextView
@@ -55,7 +55,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="Sobrevive al cuatrimestre, supera los minijuegos y gradúate en la EETAC"
+                android:text="Survive the semester, beat the mini-games, and graduate at EETAC"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
