@@ -11,6 +11,7 @@ import java.net.URI;
 
 public class Main {
     // 1. IP PRIVADA de la màquina virtual (ens3)
+    //per local localhost:8080 en lloc de 192.168.10.252:8080
     public static final String BASE_URI = "http://192.168.10.252:8080/dsaApp/";
 
     public static HttpServer startServer() {
@@ -22,6 +23,7 @@ public class Main {
         BeanConfig beanConfig = new BeanConfig();
 
         // 2. IP FLOTANT per poder provar des de Swagger al navegador / Android
+        //per local localhost:8080 en lloc de 10.4.120.134:8080"
         beanConfig.setHost("10.4.120.134:8080");
         beanConfig.setBasePath("/dsaApp");
         beanConfig.setContact("support@eetaclife.upc.edu");
