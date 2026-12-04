@@ -24,7 +24,7 @@ public class Main {
 
         // 2. IP FLOTANT per poder provar des de Swagger al navegador / Android
         //per local localhost:8080 en lloc de 10.4.120.134:8080"
-        beanConfig.setHost("10.4.120.134:8080");
+        beanConfig.setHost("dsa5.upc.edu");
         beanConfig.setBasePath("/dsaApp");
         beanConfig.setContact("support@eetaclife.upc.edu");
         beanConfig.setDescription("REST API for EETAC Life Backend");
