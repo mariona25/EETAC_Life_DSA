@@ -1,0 +1,4 @@
+name;description;energyCost;ectsReward;coinsReward
+ping-pong;Resol el repte de programacio abans que s'acabi el temps;25;60;30
+wordle;Connecta els cables i configura el router de l'EETAC;20;60;25
+TFG Final;Defensa el teu projecte davant del tribunal;35;120;50

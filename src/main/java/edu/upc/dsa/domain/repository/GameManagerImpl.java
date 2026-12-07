@@ -15,6 +15,7 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,11 +29,19 @@ public class GameManagerImpl implements GameManager {
     private CafeteriaItemDAO cafeteriaItemDAO;
     private Map<String, Integer> sessions; // Maps session token -> idUser (int)
 
+    private static final int ECTS_TO_GRADUATE = 240; // A canviar
+
+    private List<Minigame> minigames;
+    private Map<Integer, List<Integer>> passedMinigamesByUser; // idUser -> llista de idMinigame aprovats
+
     private GameManagerImpl() {
         this.userDAO = new UserDAOImpl();
         this.cafeteriaItemDAO = new CafeteriaItemDAOImpl();
         this.sessions = new HashMap<>();
-        this.initCafeteriaItems();
+        this.initCafeteriaItems(); // per carregar menú cafe
+        this.minigames = new ArrayList<>();
+        this.passedMinigamesByUser = new HashMap<>();
+        this.initMinigames(); // per carregar llistat minijocs
     }
 
     public static GameManager getInstance() {
@@ -86,6 +95,53 @@ public class GameManagerImpl implements GameManager {
             logger.info("Cafeteria catalog initialized in MariaDB from cafeteria.txt with " + this.cafeteriaItemDAO.count() + " items.");
         } catch (Exception e) {
             logger.error("Error reading cafeteria.txt", e);
+        }
+    }
+
+    private void initMinigames() {
+        try (InputStream is = getClass().getClassLoader().getResourceAsStream("minigames.txt")) {
+            if (is == null) {
+                logger.error("minigames.txt not found in resources! Loading default fallback minigame.");
+                Minigame fallback = new Minigame("Examen de DSA", "Repte inicial", 25, 60, 30);
+                fallback.setIdMinigame(1);
+                this.minigames.add(fallback);
+                return;
+            }
+
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                boolean isFirstLine = true;
+                int nextId = 1;
+
+                while ((line = reader.readLine()) != null) {
+                    line = line.trim();
+                    if (line.isEmpty() || line.startsWith("#")) {
+                        continue;
+                    }
+                    if (isFirstLine) {
+                        isFirstLine = false;
+                        continue;
+                    }
+
+                    String[] parts = line.split(";");
+                    if (parts.length == 5) {
+                        String name = parts[0].trim();
+                        String description = parts[1].trim();
+                        int energyCost = Integer.parseInt(parts[2].trim());
+                        int ectsReward = Integer.parseInt(parts[3].trim());
+                        int coinsReward = Integer.parseInt(parts[4].trim());
+
+                        Minigame m = new Minigame(name, description, energyCost, ectsReward, coinsReward);
+                        m.setIdMinigame(nextId++);
+                        this.minigames.add(m);
+                    } else {
+                        logger.warn("Skipping malformed line in minigames.txt: " + line);
+                    }
+                }
+            }
+            logger.info("Minigames catalog initialized from minigames.txt with " + this.minigames.size() + " minigames.");
+        } catch (Exception e) {
+            logger.error("Error reading minigames.txt", e);
         }
     }
 
@@ -296,5 +352,91 @@ public class GameManagerImpl implements GameManager {
         this.initCafeteriaItems();
         this.sessions.clear();
         logger.info("GameManager state cleared (MariaDB tables emptied) and cafeteria items re-initialized.");
+    }
+
+    // =========================================================================
+    // 5. CAMPUS MINIGAMES
+    // =========================================================================
+
+    private Minigame findMinigameById(int minigameId) {
+        for (Minigame m : this.minigames) {
+            if (m.getIdMinigame() == minigameId) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public List<Minigame> getMinigamesCatalog() {
+        logger.info("Fetching minigames catalog (" + this.minigames.size() + " minigames).");
+        return this.minigames;
+    }
+
+    @Override
+    public User startMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException {
+        User user = this.getUserByToken(authHeader);
+
+        Minigame minigame = findMinigameById(minigameId);
+        if (minigame == null) {
+            throw new NotFoundException("Minigame with ID '" + minigameId + "' not found.");
+        }
+
+        List<Integer> passedIds = this.passedMinigamesByUser.computeIfAbsent(user.getIdUser(), k -> new java.util.ArrayList<>());
+        boolean alreadyPassed = passedIds.contains(minigameId);
+
+        if (!alreadyPassed) {
+            if (user.getEnergy() < minigame.getEnergyCost()) {
+                throw new BadRequestException("Insufficient energy. Required: " + minigame.getEnergyCost() + ", available: " + user.getEnergy());
+            }
+            user.setEnergy(user.getEnergy() - minigame.getEnergyCost());
+            this.userDAO.update(user);
+            logger.info("User " + user.getUsername() + " started new minigame '" + minigame.getName() + "'. Energy left: " + user.getEnergy());
+        } else {
+            logger.info("User " + user.getUsername() + " replaying passed minigame '" + minigame.getName() + "' (0 energy cost).");
+        }
+
+        return user;
+    }
+
+    @Override
+    public User completeMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException {
+        User user = this.getUserByToken(authHeader);
+
+        Minigame minigame = findMinigameById(minigameId);
+        if (minigame == null) {
+            throw new NotFoundException("Minigame with ID '" + minigameId + "' not found.");
+        }
+
+        List<Integer> passedIds = this.passedMinigamesByUser.computeIfAbsent(user.getIdUser(), k -> new java.util.ArrayList<>());
+        boolean alreadyPassed = passedIds.contains(minigameId);
+
+        if (!alreadyPassed) {
+            passedIds.add(minigameId);
+            user.setEcts(user.getEcts() + minigame.getEctsReward());
+            user.setCoins(user.getCoins() + minigame.getCoinsReward());
+
+            if (user.getEcts() >= ECTS_TO_GRADUATE) {
+                user.setGraduated(true);
+            }
+
+            logger.info("User " + user.getUsername() + " passed '" + minigame.getName() + "' for the first time! +"
+                    + minigame.getEctsReward() + " ECTS, +" + minigame.getCoinsReward() + " coins.");
+        } else {
+            user.setCoins(user.getCoins() + minigame.getCoinsReward());
+            logger.info("User " + user.getUsername() + " re-completed '" + minigame.getName() + "'. +"
+                    + minigame.getCoinsReward() + " coins (0 ECTS).");
+        }
+
+        // Actualitzem també la llista de noms de minijocs superats dins l'objecte User
+        List<String> passedNames = new java.util.ArrayList<>();
+        for (Integer id : passedIds) {
+            Minigame m = findMinigameById(id);
+            if (m != null) passedNames.add(m.getName());
+        }
+        user.setPassedMinigames(passedNames);
+
+        this.userDAO.update(user);
+        return user;
     }
 }
