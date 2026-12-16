@@ -12,7 +12,7 @@ import java.net.URI;
 public class Main {
     // 1. IP PRIVADA de la màquina virtual (ens3)
     //per local localhost:8080 en lloc de 192.168.10.252:8080
-    public static final String BASE_URI = "http://192.168.10.252:8080/dsaApp/";
+    public static final String BASE_URI = "http://localhost:8080/dsaApp/";
 
     public static HttpServer startServer() {
         final ResourceConfig rc = new ResourceConfig().packages("edu.upc.dsa.services");
