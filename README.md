@@ -98,4 +98,4 @@ Implementació de la funcionalitat de **consultes (*Questions*)** sobre el proje
 ### Evidències de funcionament
 - Petició provada correctament tant des de **Swagger** com des de l'**emulador d'Android**.
 - Registre verificat a la consola d'IntelliJ en enviar una consulta des de l'app.
-- **Captura de pantalla adjunta:** S'adjunta l'evidència (captura de pantalla) al fitxer `.zip` de l'entrega feta al campus virtual **Atenea**.
+- **Captures de pantalla adjuntes:** S'adjunten les evidències (captures de pantalla) al fitxer `.zip` de l'entrega feta al campus virtual **Atenea**.
