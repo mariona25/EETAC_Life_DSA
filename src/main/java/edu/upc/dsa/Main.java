@@ -11,8 +11,8 @@ import java.net.URI;
 
 public class Main {
     // 1. IP PRIVADA de la màquina virtual (ens3)
-    //per local localhost:8080 en lloc de 192.168.10.252:8080
-    public static final String BASE_URI = "http://192.168.10.252:8080/dsaApp/";
+    //per local localhost:8080 en lloc de 192.168.10.252:8080 (mariona->0.0.0.0)
+    public static final String BASE_URI = "http://0.0.0.0:8080/dsaApp/";
 
     public static HttpServer startServer() {
         final ResourceConfig rc = new ResourceConfig().packages("edu.upc.dsa.services");
@@ -23,7 +23,7 @@ public class Main {
         BeanConfig beanConfig = new BeanConfig();
 
         // 2. IP FLOTANT per poder provar des de Swagger al navegador / Android
-        //per local localhost:8080 en lloc de 10.4.120.134:8080"
+        //per local localhost:8080 en lloc de 10.4.120.134:8080 o dsa5.upc.edu"
         beanConfig.setHost("dsa5.upc.edu");
         beanConfig.setBasePath("/dsaApp");
         beanConfig.setContact("support@eetaclife.upc.edu");

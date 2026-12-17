@@ -439,4 +439,18 @@ public class GameManagerImpl implements GameManager {
         this.userDAO.update(user);
         return user;
     }
+    @Override
+    public List<Badge> getBadges(String userId) {
+        List<Badge> badges = new ArrayList<>();
+
+        if (userId != null && userId.equalsIgnoreCase("mario")) {
+            badges.add(new Badge("Master del universo", "https://cdn.pixabay.com/photo/2017/07/11/15/51/kermit-2493979_1280.png"));
+            badges.add(new Badge("Rey/Reina de la EETAC", "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"));
+        } else {
+            badges.add(new Badge("Becario enfurismado", "https://cdn.pixabay.com/photo/2017/07/11/15/51/kermit-2493979_1280.png"));
+            badges.add(new Badge("El bachiller", "https://cdn-icons-png.flaticon.com/512/3135/3135810.png"));
+        }
+
+        return badges;
+    }
 }

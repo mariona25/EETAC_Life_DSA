@@ -35,4 +35,7 @@ public interface GameManager {
     List<Minigame> getMinigamesCatalog();
     User startMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException;
     User completeMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException;
+
+    //6. MÍNIM- BADGES
+    List<Badge> getBadges(String userId);
 }
