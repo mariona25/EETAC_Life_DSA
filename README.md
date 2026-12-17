@@ -1,5 +1,42 @@
 # EETAC-Life — Segona Iteració
+---
 
+## 📝 Segon Mínim — EJ2: Consultes (Guillem Crespí)
+
+**Data del mínim:** 17 de desembre de 2026
+
+Implementació de la funcionalitat de **consultes (*Questions*)** sobre el projecte del grup, amb petició REST mitjançant **Retrofit** a un endpoint *dummy* (sense persistència en base de dades).
+
+- **Repositori Android (branca del mínim):** [EETAC_Life_DSA_Android (GuillemCrespiTerrasa_Minim2)](https://github.com/sara2294/EETAC_Life_DSA_Android/tree/GuillemCrespiTerrasa_Minim2)
+- **Repositori Backend (branca del mínim):** `GuillemCrespiTerrasa_Minim2`
+
+### Fitxers creats i modificats
+
+#### Backend (`EETAC_Life_DSA`)
+- **Nous:**
+    - `src/main/java/edu/upc/dsa/domain/models/Question.java` — Model amb els camps `idQuestion`, `date`, `title`, `message` i `sender`.
+    - `src/main/java/edu/upc/dsa/services/QuestionService.java` — Servei REST *dummy* amb l'endpoint `POST /question` (valida camps obligatoris i mostra la consulta per consola).
+
+#### Android (`EETAC_Life_DSA_Android`)
+- **Nous:**
+    - `app/src/main/java/edu/upc/dsa/eetaclife/models/Question.java` — Model de dades per serialitzar/deserialitzar el JSON amb Retrofit.
+    - `app/src/main/java/edu/upc/dsa/eetaclife/QuestionActivity.java` — Activitat que recull les dades del formulari, gestiona l'estat de càrrega (`loadingOverlay`) i fa la crida `POST /question` amb Retrofit.
+    - `app/src/main/res/layout/activity_question.xml` — Disseny de la pantalla *Ask a Question* coherent amb l'estil visual de l'aplicació.
+- **Modificats:**
+    - `app/src/main/java/edu/upc/dsa/eetaclife/api/EetacApiService.java` — Afegit el mètode `@POST("question") Call<Question> sendQuestion(@Body Question question);`.
+    - `app/src/main/AndroidManifest.xml` — Registrada l'activitat `.QuestionActivity`.
+    - `app/src/main/res/layout/activity_inicio.xml` — Afegit el botó `btnGoToQuestion` (*Ask a Question*).
+    - `app/src/main/java/edu/upc/dsa/eetaclife/InicioActivity.java` — Afegit el `setOnClickListener` per obrir `QuestionActivity`.
+
+### Estat de la implementació
+- **Què funciona:** El formulari d'Android valida que no hi hagi camps buits, envia la consulta al backend amb Retrofit (`POST /question`), el servidor la rep correctament (retornant `201 Created`) i la imprimeix per consola (`Nova consulta: Question [...]`).
+- **Què queda pendent:** La persistència de les consultes a la base de dades MariaDB i la llista/visualització de consultes enviades (no requerides en aquest mínim, ja que l'endpoint és *dummy*).
+
+### Evidències de funcionament
+- Petició provada correctament tant des de **Swagger** com des de l'**emulador d'Android**.
+- Registre verificat a la consola d'IntelliJ en enviar una consulta des de l'app.
+- **Captures de pantalla adjuntes:** S'adjunten les evidències (captures de pantalla) al fitxer `.zip` de l'entrega feta al campus virtual **Atenea**.
+---
 **EETAC-Life** és un videojoc desenvolupat com a projecte de l'assignatura **Disseny i Serveis d'Aplicacions (DSA)** de l'EETAC (UPC).
 
 Aquest repositori correspon a l'entrega de la **Segona Iteració**, que consolida la base construïda durant la primera fase i incorpora les noves funcionalitats, millores i integracions desenvolupades a partir del 25 de novembre.
@@ -62,40 +99,3 @@ Aquest repositori correspon a l'entrega de la **Segona Iteració**, que consolid
 - **`Primera-Iteracio`:** Estat base del projecte, connexió amb MariaDB, vistes web principals i connexió inicial d'Android (fins al 24 de novembre).
 - **`Segona-Iteracio`:** Versió actual amb la persistència completa, nous serveis de joc i integració avançada dels clients.
 
----
-
-## 📝 Segon Mínim — EJ2: Consultes (Guillem Crespí)
-
-**Data del mínim:** 17 de desembre de 2026
-
-Implementació de la funcionalitat de **consultes (*Questions*)** sobre el projecte del grup, amb petició REST mitjançant **Retrofit** a un endpoint *dummy* (sense persistència en base de dades).
-
-- **Repositori Android (branca del mínim):** [EETAC_Life_DSA_Android (GuillemCrespiTerrasa_Minim2)](https://github.com/sara2294/EETAC_Life_DSA_Android/tree/GuillemCrespiTerrasa_Minim2)
-- **Repositori Backend (branca del mínim):** `GuillemCrespiTerrasa_Minim2`
-
-### Fitxers creats i modificats
-
-#### Backend (`EETAC_Life_DSA`)
-- **Nous:**
-    - `src/main/java/edu/upc/dsa/domain/models/Question.java` — Model amb els camps `idQuestion`, `date`, `title`, `message` i `sender`.
-    - `src/main/java/edu/upc/dsa/services/QuestionService.java` — Servei REST *dummy* amb l'endpoint `POST /question` (valida camps obligatoris i mostra la consulta per consola).
-
-#### Android (`EETAC_Life_DSA_Android`)
-- **Nous:**
-    - `app/src/main/java/edu/upc/dsa/eetaclife/models/Question.java` — Model de dades per serialitzar/deserialitzar el JSON amb Retrofit.
-    - `app/src/main/java/edu/upc/dsa/eetaclife/QuestionActivity.java` — Activitat que recull les dades del formulari, gestiona l'estat de càrrega (`loadingOverlay`) i fa la crida `POST /question` amb Retrofit.
-    - `app/src/main/res/layout/activity_question.xml` — Disseny de la pantalla *Ask a Question* coherent amb l'estil visual de l'aplicació.
-- **Modificats:**
-    - `app/src/main/java/edu/upc/dsa/eetaclife/api/EetacApiService.java` — Afegit el mètode `@POST("question") Call<Question> sendQuestion(@Body Question question);`.
-    - `app/src/main/AndroidManifest.xml` — Registrada l'activitat `.QuestionActivity`.
-    - `app/src/main/res/layout/activity_inicio.xml` — Afegit el botó `btnGoToQuestion` (*Ask a Question*).
-    - `app/src/main/java/edu/upc/dsa/eetaclife/InicioActivity.java` — Afegit el `setOnClickListener` per obrir `QuestionActivity`.
-
-### Estat de la implementació
-- **Què funciona:** El formulari d'Android valida que no hi hagi camps buits, envia la consulta al backend amb Retrofit (`POST /question`), el servidor la rep correctament (retornant `201 Created`) i la imprimeix per consola (`Nova consulta: Question [...]`).
-- **Què queda pendent:** La persistència de les consultes a la base de dades MariaDB i la llista/visualització de consultes enviades (no requerides en aquest mínim, ja que l'endpoint és *dummy*).
-
-### Evidències de funcionament
-- Petició provada correctament tant des de **Swagger** com des de l'**emulador d'Android**.
-- Registre verificat a la consola d'IntelliJ en enviar una consulta des de l'app.
-- **Captures de pantalla adjuntes:** S'adjunten les evidències (captures de pantalla) al fitxer `.zip` de l'entrega feta al campus virtual **Atenea**.
