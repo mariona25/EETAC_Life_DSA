@@ -1,5 +1,4 @@
 # EETAC-Life — Segona Iteració
----
 
 ## 📝 Segon Mínim — EJ2: Consultes (Guillem Crespí)
 
