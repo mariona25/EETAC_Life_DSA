@@ -17,7 +17,7 @@ public class User {
     public User() {
         this.ects = 0;
         this.energy = 100;
-        this.coins = 20;
+        this.coins = 1000;
         this.isGraduated = false;
         this.passedMinigames = new ArrayList<>();
     }
