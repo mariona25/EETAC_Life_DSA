@@ -1,4 +1,5 @@
-MINIM 2 - SISTEMA D'INSIGNIES (BADGES)
+MINIM 2 Mariona García Marsal
+SISTEMA D'INSIGNIES (BADGES)
 
 1. Què he implementat?
 He implementat la funcionalitat per consultar les insígnies (badges) de l'usuari, tant al Backend com a Android. 
@@ -29,7 +30,7 @@ Fitxers nous:
 Fitxers modificats:
 - app/build.gradle.kts: He afegit la dependència implementation("com.squareup.picasso:picasso:2.8") dins de dependencies.
 - api/EetacApiService.java: He afegit el mètode corresponent a la nova ruta de la API REST @GET("user/{userId}/badges")
-- main/AndroidManifest.xml: He registrat la nova activitat .BadgesActivity dins de application.
+- main/AndroidManifest.xml: He registrat la nova activitat. BadgesActivity dins de application.
 - layout/activity_perfil.xml: He afegit el botó btnGoToBadges ("See badges").
 - eetaclife/PerfilActivity.java: He afegit el setOnClickListener al botó btnGoToBadges per obrir BadgesActivity.
 
