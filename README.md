@@ -1,6 +1,4 @@
-# EETAC-Life — Segona Iteració
-
-## 📝 Segon Mínim — EJ2: Consultes (Guillem Crespí)
+# EETAC-Life — 📝 Segon Mínim — EJ2: Consultes (Guillem Crespí)
 
 **Data del mínim:** 17 de desembre de 2026
 
