@@ -1,5 +1,6 @@
 idItem;name;priceCoins;energyRecovery
-Cafè amb llet;10;15
-Entrepà de fuet;25;40
+Coffe;10;15
+Apple;5;10
+Sandwich;25;40
 Monster Energy;30;50
-Menú del dia EETAC;50;80
+Day menu EETAC;50;80
