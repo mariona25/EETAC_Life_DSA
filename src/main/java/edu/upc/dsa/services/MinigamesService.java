@@ -1,6 +1,7 @@
 package edu.upc.dsa.services;
 
 import edu.upc.dsa.domain.models.Minigame;
+import edu.upc.dsa.domain.models.PassedMinigame;
 import edu.upc.dsa.domain.models.User;
 import edu.upc.dsa.domain.repository.GameManager;
 import edu.upc.dsa.domain.repository.GameManagerImpl;
@@ -19,7 +20,7 @@ import javax.ws.rs.core.Response;
 import java.util.List;
 
 /**
- * Servei REST per gestionar els minijocs de l'EETAC (catàleg, inici de partida i recompenses).
+ * Servei REST per gestionar els minijocs de l'EETAC (catàleg, progrés, inici de partida i recompenses).
  * Ruta base: /api/minijocs
  */
 @Api(value = "/api/minijocs", description = "Endpoint for EETAC Minigames")
@@ -49,6 +50,59 @@ public class MinigamesService {
         List<Minigame> minigames = this.gm.getMinigamesCatalog();
         GenericEntity<List<Minigame>> entity = new GenericEntity<List<Minigame>>(minigames) {};
         return Response.status(200).entity(entity).build();
+    }
+
+    /**
+     * PETICIÓ: GET /api/minijocs/{id}
+     * QUÈ FA: Obté el detall d'un minijoc concret a partir del seu identificador.
+     * DEMANA:
+     *   - PathParam: {id} -> L'identificador numèric (idMinigame) del minijoc.
+     * RETORNA:
+     *   - 200 OK: Objecte Minigame en format JSON.
+     *   - 404 Not Found: Si el minijoc amb aquest {id} no existeix.
+     */
+    @GET
+    @Path("/{id: \\d+}")
+    @ApiOperation(value = "Get minigame by ID", notes = "Returns details for a single minigame")
+    @ApiResponses(value = {
+            @ApiResponse(code = 200, message = "Successful", response = Minigame.class),
+            @ApiResponse(code = 404, message = "Not Found (Minigame does not exist)")
+    })
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getMinigameById(@PathParam("id") int minigameId) {
+        try {
+            Minigame minigame = this.gm.getMinigameById(minigameId);
+            return Response.status(200).entity(minigame).build();
+        } catch (NotFoundException e) {
+            return Response.status(404).entity(e.getMessage()).build();
+        }
+    }
+
+    /**
+     * PETICIÓ: GET /api/minijocs/superats
+     * QUÈ FA: Obté els registres de minijocs superats (PassedMinigame) per l'estudiant autenticat.
+     * DEMANA:
+     *   - Header: Authorization: Bearer <token>
+     * RETORNA:
+     *   - 200 OK: Llista en format JSON d'objectes PassedMinigame (idPassed, userId, minigameId, passedDate).
+     *   - 401 Unauthorized: Si falta la capçalera Authorization o el token no és vàlid.
+     */
+    @GET
+    @Path("/superats")
+    @ApiOperation(value = "Get passed minigames", notes = "Returns the list of PassedMinigame records for the authenticated user")
+    @ApiResponses(value = {
+            @ApiResponse(code = 200, message = "Successful", response = PassedMinigame.class, responseContainer = "List"),
+            @ApiResponse(code = 401, message = "Unauthorized (Missing or invalid token)")
+    })
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getPassedMinigames(@HeaderParam("Authorization") String authHeader) {
+        try {
+            List<PassedMinigame> passed = this.gm.getPassedMinigames(authHeader);
+            GenericEntity<List<PassedMinigame>> entity = new GenericEntity<List<PassedMinigame>>(passed) {};
+            return Response.status(200).entity(entity).build();
+        } catch (UnauthorizedException e) {
+            return Response.status(401).entity(e.getMessage()).build();
+        }
     }
 
     /**
@@ -97,6 +151,7 @@ public class MinigamesService {
      *   - PathParam: {id} -> L'identificador numèric (idMinigame) del minijoc.
      * RETORNA:
      *   - 200 OK: L'objecte User actualitzat (amb els nous ECTS, monedes, passedMinigames i isGraduated).
+     *   - 400 Bad Request: Si la petició no és vàlida.
      *   - 401 Unauthorized: Si falta la capçalera Authorization o el token no és vàlid.
      *   - 404 Not Found: Si el minijoc amb aquest {id} no existeix.
      */
@@ -105,6 +160,7 @@ public class MinigamesService {
     @ApiOperation(value = "Complete a minigame", notes = "Grants ECTS and coins on first win, or only coins on replay")
     @ApiResponses(value = {
             @ApiResponse(code = 200, message = "Minigame completed", response = User.class),
+            @ApiResponse(code = 400, message = "Bad Request"),
             @ApiResponse(code = 401, message = "Unauthorized (Invalid token)"),
             @ApiResponse(code = 404, message = "Not Found (Minigame does not exist)")
     })

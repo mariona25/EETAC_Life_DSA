@@ -33,6 +33,8 @@ public interface GameManager {
 
     // 5. MINIJOCS DEL CAMPUS
     List<Minigame> getMinigamesCatalog();
+    Minigame getMinigameById(int minigameId) throws NotFoundException;
+    List<PassedMinigame> getPassedMinigames(String authHeader) throws UnauthorizedException;
     User startMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException;
     User completeMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException;
 }

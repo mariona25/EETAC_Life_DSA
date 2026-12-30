@@ -1,9 +1,6 @@
 package edu.upc.dsa.domain.repository;
 
-import edu.upc.dsa.domain.dao.CafeteriaItemDAO;
-import edu.upc.dsa.domain.dao.CafeteriaItemDAOImpl;
-import edu.upc.dsa.domain.dao.UserDAO;
-import edu.upc.dsa.domain.dao.UserDAOImpl;
+import edu.upc.dsa.domain.dao.*;
 import edu.upc.dsa.domain.models.*;
 import edu.upc.dsa.exceptions.BadRequestException;
 import edu.upc.dsa.exceptions.ConflictException;
@@ -27,21 +24,20 @@ public class GameManagerImpl implements GameManager {
 
     private UserDAO userDAO;
     private CafeteriaItemDAO cafeteriaItemDAO;
+    private MinigameDAO minigameDAO;
+    private PassedMinigameDAO passedMinigameDAO;
     private Map<String, Integer> sessions; // Maps session token -> idUser (int)
 
     private static final int ECTS_TO_GRADUATE = 240; // A canviar
 
-    private List<Minigame> minigames;
-    private Map<Integer, List<Integer>> passedMinigamesByUser; // idUser -> llista de idMinigame aprovats
-
     private GameManagerImpl() {
         this.userDAO = new UserDAOImpl();
         this.cafeteriaItemDAO = new CafeteriaItemDAOImpl();
+        this.minigameDAO = new MinigameDAOImpl();
+        this.passedMinigameDAO = new PassedMinigameDAOImpl();
         this.sessions = new HashMap<>();
         this.initCafeteriaItems(); // per carregar menú cafe
-        this.minigames = new ArrayList<>();
-        this.passedMinigamesByUser = new HashMap<>();
-        this.initMinigames(); // per carregar llistat minijocs
+        this.initMinigames(); // per carregar catàleg minijocs a MariaDB
     }
 
     public static GameManager getInstance() {
@@ -81,7 +77,6 @@ public class GameManagerImpl implements GameManager {
 
                     String[] parts = line.split(";");
                     if (parts.length == 3) {
-                        // parts[0] era l'ID antic ("caf_1"), ara l'ID el genera MariaDB automàticament
                         String name = parts[0].trim();
                         int price = Integer.parseInt(parts[1].trim());
                         int energy = Integer.parseInt(parts[2].trim());
@@ -99,19 +94,22 @@ public class GameManagerImpl implements GameManager {
     }
 
     private void initMinigames() {
+        // Només carreguem des de minigames.txt si la taula de MariaDB està buida
+        if (this.minigameDAO.count() > 0) {
+            logger.info("Minigames catalog already exists in MariaDB (" + this.minigameDAO.count() + " minigames).");
+            return;
+        }
+
         try (InputStream is = getClass().getClassLoader().getResourceAsStream("minigames.txt")) {
             if (is == null) {
                 logger.error("minigames.txt not found in resources! Loading default fallback minigame.");
-                Minigame fallback = new Minigame("Examen de DSA", "Repte inicial", 25, 60, 30);
-                fallback.setIdMinigame(1);
-                this.minigames.add(fallback);
+                this.minigameDAO.save(new Minigame("Examen de DSA", "Repte inicial", 25, 60, 30));
                 return;
             }
 
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
                 String line;
                 boolean isFirstLine = true;
-                int nextId = 1;
 
                 while ((line = reader.readLine()) != null) {
                     line = line.trim();
@@ -131,18 +129,29 @@ public class GameManagerImpl implements GameManager {
                         int ectsReward = Integer.parseInt(parts[3].trim());
                         int coinsReward = Integer.parseInt(parts[4].trim());
 
-                        Minigame m = new Minigame(name, description, energyCost, ectsReward, coinsReward);
-                        m.setIdMinigame(nextId++);
-                        this.minigames.add(m);
+                        this.minigameDAO.save(new Minigame(name, description, energyCost, ectsReward, coinsReward));
                     } else {
                         logger.warn("Skipping malformed line in minigames.txt: " + line);
                     }
                 }
             }
-            logger.info("Minigames catalog initialized from minigames.txt with " + this.minigames.size() + " minigames.");
+            logger.info("Minigames catalog initialized in MariaDB from minigames.txt with " + this.minigameDAO.count() + " minigames.");
         } catch (Exception e) {
             logger.error("Error reading minigames.txt", e);
         }
+    }
+
+    private void populatePassedMinigames(User user) {
+        if (user == null) return;
+        List<PassedMinigame> passedList = this.passedMinigameDAO.findByUserId(user.getIdUser());
+        List<String> passedNames = new ArrayList<>();
+        for (PassedMinigame pm : passedList) {
+            Minigame m = this.minigameDAO.findById(pm.getMinigameId());
+            if (m != null) {
+                passedNames.add(m.getName());
+            }
+        }
+        user.setPassedMinigames(passedNames);
     }
 
     // =========================================================================
@@ -230,6 +239,7 @@ public class GameManagerImpl implements GameManager {
             throw new UnauthorizedException("Invalid password.");
         }
 
+        populatePassedMinigames(foundUser);
         logger.info("User logged in successfully: " + foundUser.getUsername());
         return foundUser;
     }
@@ -244,6 +254,7 @@ public class GameManagerImpl implements GameManager {
         if (user == null) {
             throw new NotFoundException("User '" + username + "' not found.");
         }
+        populatePassedMinigames(user);
         return user;
     }
 
@@ -272,6 +283,7 @@ public class GameManagerImpl implements GameManager {
         if (user == null) {
             throw new UnauthorizedException("User associated with session token no longer exists.");
         }
+        populatePassedMinigames(user);
         return user;
     }
 
@@ -280,6 +292,7 @@ public class GameManagerImpl implements GameManager {
         User userToDelete = this.getUserByToken(authHeader);
         int idUser = userToDelete.getIdUser();
 
+        this.passedMinigameDAO.deleteByUserId(idUser);
         this.userDAO.delete(userToDelete);
         this.sessions.values().removeIf(id -> id.equals(idUser));
         logger.info("User deleted from MariaDB via token: " + userToDelete.getUsername());
@@ -326,6 +339,7 @@ public class GameManagerImpl implements GameManager {
         this.userDAO.update(user);
         this.cafeteriaItemDAO.saveOrder(order);
 
+        populatePassedMinigames(user);
         logger.info("Purchase successful: " + user.getUsername() + " bought " + item.getName()
                 + ". Remaining coins: " + user.getCoins() + ", current energy: " + user.getEnergy());
         return user;
@@ -347,11 +361,14 @@ public class GameManagerImpl implements GameManager {
 
     @Override
     public void clear() {
+        this.passedMinigameDAO.deleteAll();
         this.userDAO.deleteAll();
         this.cafeteriaItemDAO.deleteAll();
+        this.minigameDAO.deleteAll();
         this.initCafeteriaItems();
+        this.initMinigames();
         this.sessions.clear();
-        logger.info("GameManager state cleared (MariaDB tables emptied) and cafeteria items re-initialized.");
+        logger.info("GameManager state cleared (MariaDB tables emptied) and catalogs re-initialized.");
     }
 
     // =========================================================================
@@ -359,18 +376,14 @@ public class GameManagerImpl implements GameManager {
     // =========================================================================
 
     private Minigame findMinigameById(int minigameId) {
-        for (Minigame m : this.minigames) {
-            if (m.getIdMinigame() == minigameId) {
-                return m;
-            }
-        }
-        return null;
+        return this.minigameDAO.findById(minigameId);
     }
 
     @Override
     public List<Minigame> getMinigamesCatalog() {
-        logger.info("Fetching minigames catalog (" + this.minigames.size() + " minigames).");
-        return this.minigames;
+        List<Minigame> catalog = this.minigameDAO.findAll();
+        logger.info("Fetching minigames catalog from MariaDB (" + catalog.size() + " minigames).");
+        return catalog;
     }
 
     @Override
@@ -382,8 +395,7 @@ public class GameManagerImpl implements GameManager {
             throw new NotFoundException("Minigame with ID '" + minigameId + "' not found.");
         }
 
-        List<Integer> passedIds = this.passedMinigamesByUser.computeIfAbsent(user.getIdUser(), k -> new java.util.ArrayList<>());
-        boolean alreadyPassed = passedIds.contains(minigameId);
+        boolean alreadyPassed = this.passedMinigameDAO.hasPassed(user.getIdUser(), minigameId);
 
         if (!alreadyPassed) {
             if (user.getEnergy() < minigame.getEnergyCost()) {
@@ -408,11 +420,10 @@ public class GameManagerImpl implements GameManager {
             throw new NotFoundException("Minigame with ID '" + minigameId + "' not found.");
         }
 
-        List<Integer> passedIds = this.passedMinigamesByUser.computeIfAbsent(user.getIdUser(), k -> new java.util.ArrayList<>());
-        boolean alreadyPassed = passedIds.contains(minigameId);
+        boolean alreadyPassed = this.passedMinigameDAO.hasPassed(user.getIdUser(), minigameId);
 
         if (!alreadyPassed) {
-            passedIds.add(minigameId);
+            this.passedMinigameDAO.save(new PassedMinigame(user.getIdUser(), minigameId));
             user.setEcts(user.getEcts() + minigame.getEctsReward());
             user.setCoins(user.getCoins() + minigame.getCoinsReward());
 
@@ -428,15 +439,22 @@ public class GameManagerImpl implements GameManager {
                     + minigame.getCoinsReward() + " coins (0 ECTS).");
         }
 
-        // Actualitzem també la llista de noms de minijocs superats dins l'objecte User
-        List<String> passedNames = new java.util.ArrayList<>();
-        for (Integer id : passedIds) {
-            Minigame m = findMinigameById(id);
-            if (m != null) passedNames.add(m.getName());
-        }
-        user.setPassedMinigames(passedNames);
-
         this.userDAO.update(user);
+        populatePassedMinigames(user);
         return user;
+    }
+    @Override
+    public Minigame getMinigameById(int minigameId) throws NotFoundException {
+        Minigame minigame = findMinigameById(minigameId);
+        if (minigame == null) {
+            throw new NotFoundException("Minigame with ID '" + minigameId + "' not found.");
+        }
+        return minigame;
+    }
+
+    @Override
+    public List<PassedMinigame> getPassedMinigames(String authHeader) throws UnauthorizedException {
+        User user = this.getUserByToken(authHeader);
+        return this.passedMinigameDAO.findByUserId(user.getIdUser());
     }
 }

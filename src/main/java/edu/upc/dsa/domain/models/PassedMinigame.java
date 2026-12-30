@@ -1,16 +1,16 @@
 package edu.upc.dsa.domain.models;
 
-import java.sql.Timestamp;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class PassedMinigame {
     private int idPassed; // Primer camp = Clau Primària (AUTO_INCREMENT a MariaDB)
     private int userId;
     private int minigameId;
-    private Timestamp passedDate;
+    private String passedDate;
 
     public PassedMinigame() {
-        this.passedDate = new Timestamp(new Date().getTime());
+        this.passedDate = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     }
 
     public PassedMinigame(int userId, int minigameId) {
@@ -28,6 +28,6 @@ public class PassedMinigame {
     public int getMinigameId() { return minigameId; }
     public void setMinigameId(int minigameId) { this.minigameId = minigameId; }
 
-    public Timestamp getPassedDate() { return passedDate; }
-    public void setPassedDate(Timestamp passedDate) { this.passedDate = passedDate; }
+    public String getPassedDate() { return passedDate; }
+    public void setPassedDate(String passedDate) { this.passedDate = passedDate; }
 }
