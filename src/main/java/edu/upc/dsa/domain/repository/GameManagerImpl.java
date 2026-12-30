@@ -27,6 +27,8 @@ public class GameManagerImpl implements GameManager {
     private CafeteriaItemDAO cafeteriaItemDAO;
     private MinigameDAO minigameDAO;
     private PassedMinigameDAO passedMinigameDAO;
+    private BadgeDAO badgeDAO;
+    private UserBadgeDAO userBadgeDAO;
     private Map<String, Integer> sessions; // Maps session token -> idUser (int)
 
     private static final int ECTS_TO_GRADUATE = 240; // A canviar
@@ -36,9 +38,12 @@ public class GameManagerImpl implements GameManager {
         this.cafeteriaItemDAO = new CafeteriaItemDAOImpl();
         this.minigameDAO = new MinigameDAOImpl();
         this.passedMinigameDAO = new PassedMinigameDAOImpl();
+        this.badgeDAO = new BadgeDAOImpl();
+        this.userBadgeDAO = new UserBadgeDAOImpl();
         this.sessions = new HashMap<>();
         this.initCafeteriaItems(); // per carregar menú cafe
         this.initMinigames(); // per carregar catàleg minijocs a MariaDB
+        this.initBadges(); // per carregar catàleg d'insígnies a MariaDB
     }
 
     public static GameManager getInstance() {
@@ -474,5 +479,129 @@ public class GameManagerImpl implements GameManager {
     public List<PassedMinigame> getPassedMinigames(String authHeader) throws UnauthorizedException {
         User user = this.getUserByToken(authHeader);
         return this.passedMinigameDAO.findByUserId(user.getIdUser());
+    }
+    // =========================================================================
+    // 6. BADGES
+    // =========================================================================
+
+    private void initBadges() {
+        if (this.badgeDAO.count() > 0) {
+            logger.info("Badges catalog already exists in MariaDB (" + this.badgeDAO.count() + " badges).");
+            return;
+        }
+
+        try (InputStream is = getClass().getClassLoader().getResourceAsStream("badges.txt")) {
+            if (is == null) {
+                logger.error("badges.txt not found in resources! Loading default fallback badge.");
+                Badge fallback = new Badge();
+                fallback.setCode("FIRST_MINIGAME");
+                fallback.setName("El bachiller");
+                fallback.setAvatar("https://cdn-icons-png.flaticon.com/512/3135/3135810.png");
+                fallback.setDescription("Has superat el teu primer minijoc.");
+                this.badgeDAO.save(fallback);
+                return;
+            }
+
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                boolean isFirstLine = true;
+
+                while ((line = reader.readLine()) != null) {
+                    line = line.trim();
+                    if (line.isEmpty() || line.startsWith("#")) {
+                        continue;
+                    }
+                    if (isFirstLine) {
+                        isFirstLine = false;
+                        continue;
+                    }
+
+                    String[] parts = line.split(";");
+                    if (parts.length >= 3) {
+                        Badge b = new Badge();
+                        b.setCode(parts[0].trim());
+                        b.setName(parts[1].trim());
+                        b.setAvatar(parts[2].trim());
+                        b.setDescription(parts.length >= 4 ? parts[3].trim() : "");
+                        this.badgeDAO.save(b);
+                    } else {
+                        logger.warn("Skipping malformed line in badges.txt: " + line);
+                    }
+                }
+            }
+            logger.info("Badges catalog initialized in MariaDB from badges.txt with " + this.badgeDAO.count() + " badges.");
+        } catch (Exception e) {
+            logger.error("Error reading badges.txt", e);
+        }
+    }
+
+    private void grantBadgeIfMissing(int userId, String code) {
+        Badge badge = this.badgeDAO.findByCode(code);
+        if (badge == null) {
+            logger.warn("Badge code not found in catalog: " + code);
+            return;
+        }
+        if (!this.userBadgeDAO.hasBadge(userId, badge.getId())) {
+            this.userBadgeDAO.save(new UserBadge(userId, badge.getId()));
+            logger.info("Granted badge '" + code + "' to userId=" + userId);
+        }
+    }
+
+    private void evaluateAndGrantBadges(User user) {
+        if (user == null) return;
+        int userId = user.getIdUser();
+
+        // Exemples provisionals de lògica d'assignació:
+        if (this.passedMinigameDAO.findByUserId(userId).size() >= 1) {
+            grantBadgeIfMissing(userId, "FIRST_MINIGAME");
+        }
+        if (user.getEcts() >= ECTS_TO_GRADUATE / 2) {
+            grantBadgeIfMissing(userId, "HALF_ECTS");
+        }
+        if (user.isGraduated()) {
+            grantBadgeIfMissing(userId, "GRADUATED");
+        }
+        if (this.cafeteriaItemDAO.findOrdersByUserId(userId).size() >= 3) {
+            grantBadgeIfMissing(userId, "COFFEE_LOVER");
+        }
+    }
+
+    @Override
+    public List<Badge> getBadges(String userId) {
+        List<Badge> badges = new ArrayList<>();
+        if (userId == null || userId.trim().isEmpty()) {
+            return badges;
+        }
+
+        User user = null;
+        try {
+            int parsedId = Integer.parseInt(userId.trim());
+            user = this.userDAO.findById(parsedId);
+        } catch (NumberFormatException ignored) {
+            user = this.userDAO.findByUsername(userId.trim());
+        }
+
+        if (user == null) {
+            logger.warn("getBadges: user not found -> " + userId);
+            return badges;
+        }
+
+        evaluateAndGrantBadges(user);
+
+        List<UserBadge> unlocked = this.userBadgeDAO.findByUserId(user.getIdUser());
+        for (UserBadge ub : unlocked) {
+            Badge badge = this.badgeDAO.findById(ub.getBadgeId());
+            if (badge != null) {
+                badges.add(badge);
+            }
+        }
+
+        return badges;
+    }
+    @Override
+    public List<Badge> getBadgesCatalog() {
+        List<Badge> catalog = this.badgeDAO.findAll();
+        logger.info("Fetching badges catalog from MariaDB (" + catalog.size() + " badges).");
+        return catalog;
     }
 }

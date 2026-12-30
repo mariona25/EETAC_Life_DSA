@@ -1,0 +1,5 @@
+code;name;avatar;description
+FIRST_MINIGAME;El bachiller;https://cdn-icons-png.flaticon.com/512/3135/3135810.png;Has superat el teu primer minijoc.
+HALF_ECTS;Master del universo;https://cdn.pixabay.com/photo/2017/07/11/15/51/kermit-2493979_1280.png;Has assolit almenys la meitat dels ECTS del grau.
+GRADUATED;Rey/Reina de la EETAC;https://cdn-icons-png.flaticon.com/512/3135/3135715.png;T'has graduat a l'EETAC.
+COFFEE_LOVER;Becario enfurismado;https://cdn.pixabay.com/photo/2017/07/11/15/51/kermit-2493979_1280.png;Has fet 3 o més comandes a la cafeteria.

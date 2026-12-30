@@ -37,4 +37,8 @@ public interface GameManager {
     List<PassedMinigame> getPassedMinigames(String authHeader) throws UnauthorizedException;
     User startMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException;
     User completeMinigame(String authHeader, int minigameId) throws UnauthorizedException, NotFoundException, BadRequestException;
+
+    // 6. BADGES
+    List<Badge> getBadges(String userId);
+    List<Badge> getBadgesCatalog();
 }
