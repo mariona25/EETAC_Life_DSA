@@ -90,7 +90,7 @@ public class CafeteriaService {
 
             // 3. El GameManager processa la compra amb els IDs interns
             User updatedUser = this.gm.buyCafeteriaItem(order);
-            return Response.status(200).entity(updatedUser).build();
+            return Response.status(200).entity(updatedUser.copyWithoutPassword()).build();
 
         } catch (UnauthorizedException e) {
             return Response.status(401).entity(e.getMessage()).build();

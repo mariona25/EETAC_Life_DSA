@@ -60,4 +60,22 @@ public class User {
     public String toString() {
         return "User [idUser=" + idUser + ", username=" + username + ", email=" + email + ", ects=" + ects + ", energy=" + energy + ", coins=" + coins + "]";
     }
+
+    public User copyWithoutPassword() {
+        User copy = new User();
+        copy.setIdUser(this.idUser);
+        copy.setUsername(this.username);
+        copy.setEmail(this.email);
+        copy.setPassword(null);
+        copy.setEcts(this.ects);
+        copy.setEnergy(this.energy);
+        copy.setCoins(this.coins);
+        copy.setGraduated(this.isGraduated);
+        copy.setPassedMinigames(this.passedMinigames != null
+                ? new ArrayList<>(this.passedMinigames)
+                : new ArrayList<>());
+        return copy;
+    }
+
+
 }

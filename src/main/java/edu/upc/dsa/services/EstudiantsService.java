@@ -60,7 +60,7 @@ public class EstudiantsService {
         }
         try {
             User user = this.gm.registerUser(credentials);
-            return Response.status(201).entity(user).build();
+            return Response.status(201).entity(user.copyWithoutPassword()).build();
         } catch (BadRequestException e) {
             return Response.status(400).entity(e.getMessage()).build();
         } catch (ConflictException e) {
@@ -121,7 +121,7 @@ public class EstudiantsService {
     public Response getMe(@HeaderParam("Authorization") String authHeader) {
         try {
             User user = this.gm.getUserByToken(authHeader);
-            return Response.status(200).entity(user).build();
+            return Response.status(200).entity(user.copyWithoutPassword()).build();
         } catch (UnauthorizedException e) {
             return Response.status(401).entity(e.getMessage()).build();
         }

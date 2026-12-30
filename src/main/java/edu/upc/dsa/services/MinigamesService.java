@@ -131,7 +131,7 @@ public class MinigamesService {
     public Response startMinigame(@HeaderParam("Authorization") String authHeader, @PathParam("id") int minigameId) {
         try {
             User updatedUser = this.gm.startMinigame(authHeader, minigameId);
-            return Response.status(200).entity(updatedUser).build();
+            return Response.status(200).entity(updatedUser.copyWithoutPassword()).build();
         } catch (UnauthorizedException e) {
             return Response.status(401).entity(e.getMessage()).build();
         } catch (NotFoundException e) {
@@ -168,7 +168,7 @@ public class MinigamesService {
     public Response completeMinigame(@HeaderParam("Authorization") String authHeader, @PathParam("id") int minigameId) {
         try {
             User updatedUser = this.gm.completeMinigame(authHeader, minigameId);
-            return Response.status(200).entity(updatedUser).build();
+            return Response.status(200).entity(updatedUser.copyWithoutPassword()).build();
         } catch (UnauthorizedException e) {
             return Response.status(401).entity(e.getMessage()).build();
         } catch (NotFoundException e) {

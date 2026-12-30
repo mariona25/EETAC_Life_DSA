@@ -215,7 +215,7 @@ public class GameManagerImpl implements GameManager {
 
         this.userDAO.save(newUser);
         logger.info("User registered successfully in MariaDB: " + newUser.getUsername() + " (ID: " + newUser.getIdUser() + ")");
-        return newUser;
+        return newUser.copyWithoutPassword();
     }
 
     @Override
@@ -264,7 +264,7 @@ public class GameManagerImpl implements GameManager {
         String token = java.util.UUID.randomUUID().toString();
         this.sessions.put(token, foundUser.getIdUser());
         logger.info("Token generated for user " + foundUser.getUsername() + ": " + token);
-        return new AuthResponse(token, foundUser);
+        return new AuthResponse(token, foundUser.copyWithoutPassword());
     }
 
     @Override
