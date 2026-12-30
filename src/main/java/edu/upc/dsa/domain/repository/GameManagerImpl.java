@@ -2,6 +2,7 @@ package edu.upc.dsa.domain.repository;
 
 import edu.upc.dsa.domain.dao.*;
 import edu.upc.dsa.domain.models.*;
+import edu.upc.dsa.security.*;
 import edu.upc.dsa.exceptions.BadRequestException;
 import edu.upc.dsa.exceptions.ConflictException;
 import edu.upc.dsa.exceptions.NotFoundException;
@@ -207,10 +208,12 @@ public class GameManagerImpl implements GameManager {
             throw new ConflictException("Email '" + credentials.getEmail() + "' is already registered.");
         }
 
+        String hashedPassword = PasswordHasher.hash(credentials.getPassword());
+
         User newUser = new User(
                 credentials.getUsername().trim(),
                 credentials.getEmail().trim(),
-                credentials.getPassword()
+                hashedPassword
         );
 
         this.userDAO.save(newUser);
@@ -234,7 +237,22 @@ public class GameManagerImpl implements GameManager {
             throw new NotFoundException("User '" + credentials.getUsername() + "' not found.");
         }
 
-        if (!foundUser.getPassword().equals(credentials.getPassword())) {
+        String storedPassword = foundUser.getPassword();
+        String plainPassword = credentials.getPassword();
+        boolean authenticated = false;
+
+        if (PasswordHasher.isHashed(storedPassword)) {
+            authenticated = PasswordHasher.verify(plainPassword, storedPassword);
+        } else if (storedPassword != null && storedPassword.equals(plainPassword)) {
+            authenticated = true;
+
+            // Migració mandrosa: passa l'usuari antic a hash al primer login
+            foundUser.setPassword(PasswordHasher.hash(plainPassword));
+            this.userDAO.update(foundUser);
+            logger.info("Migrated legacy password to PBKDF2 hash for user: " + foundUser.getUsername());
+        }
+
+        if (!authenticated) {
             logger.warn("Login failed: invalid password for user -> " + credentials.getUsername());
             throw new UnauthorizedException("Invalid password.");
         }
