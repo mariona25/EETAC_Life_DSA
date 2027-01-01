@@ -12,6 +12,7 @@ public class User {
     private int energy;
     private int coins;
     private boolean isGraduated;
+    private String graduationDate;
     private List<String> passedMinigames;
 
     public User() {
@@ -56,6 +57,9 @@ public class User {
     public List<String> getPassedMinigames() { return passedMinigames; }
     public void setPassedMinigames(List<String> passedMinigames) { this.passedMinigames = passedMinigames; }
 
+    public String getGraduationDate() { return graduationDate; }
+    public void setGraduationDate(String graduationDate) { this.graduationDate = graduationDate; }
+
     @Override
     public String toString() {
         return "User [idUser=" + idUser + ", username=" + username + ", email=" + email + ", ects=" + ects + ", energy=" + energy + ", coins=" + coins + "]";
@@ -71,6 +75,7 @@ public class User {
         copy.setEnergy(this.energy);
         copy.setCoins(this.coins);
         copy.setGraduated(this.isGraduated);
+        copy.setGraduationDate(this.graduationDate);
         copy.setPassedMinigames(this.passedMinigames != null
                 ? new ArrayList<>(this.passedMinigames)
                 : new ArrayList<>());

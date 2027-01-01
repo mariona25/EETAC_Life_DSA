@@ -450,8 +450,10 @@ public class GameManagerImpl implements GameManager {
             user.setEcts(user.getEcts() + minigame.getEctsReward());
             user.setCoins(user.getCoins() + minigame.getCoinsReward());
 
-            if (user.getEcts() >= ECTS_TO_GRADUATE) {
+            if (!user.isGraduated() && user.getEcts() >= ECTS_TO_GRADUATE) {
                 user.setGraduated(true);
+                user.setGraduationDate(java.time.LocalDateTime.now()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             }
 
             logger.info("User " + user.getUsername() + " passed '" + minigame.getName() + "' for the first time! +"
@@ -603,5 +605,55 @@ public class GameManagerImpl implements GameManager {
         List<Badge> catalog = this.badgeDAO.findAll();
         logger.info("Fetching badges catalog from MariaDB (" + catalog.size() + " badges).");
         return catalog;
+    }
+
+    // =========================================================================
+    // 6. RANKING
+    // =========================================================================
+
+    @Override
+    public List<RankingDTO> getRanking() {
+        List<User> users = this.userDAO.findAll();
+
+        List<User> graduated = new java.util.ArrayList<>();
+        List<User> inProgress = new java.util.ArrayList<>();
+
+        for (User u : users) {
+            if (u.isGraduated()) {
+                graduated.add(u);
+            } else {
+                inProgress.add(u);
+            }
+        }
+
+        // Graduats: ordenats per data de graduació (més recents primer; nulls al final)
+        graduated.sort((a, b) -> {
+            String da = a.getGraduationDate();
+            String db = b.getGraduationDate();
+            if (da == null && db == null) return Integer.compare(b.getCoins(), a.getCoins());
+            if (da == null) return 1;
+            if (db == null) return -1;
+            int cmp = db.compareTo(da);
+            return cmp != 0 ? cmp : a.getUsername().compareToIgnoreCase(b.getUsername());
+        });
+
+        // En curs: per ECTS descendent, després monedes i finalment nom
+        inProgress.sort((a, b) -> {
+            int cmp = Integer.compare(b.getEcts(), a.getEcts());
+            if (cmp != 0) return cmp;
+            cmp = Integer.compare(b.getCoins(), a.getCoins());
+            return cmp != 0 ? cmp : a.getUsername().compareToIgnoreCase(b.getUsername());
+        });
+
+        List<RankingDTO> result = new java.util.ArrayList<>();
+        int pos = 1;
+        for (User u : graduated) {
+            result.add(new RankingDTO(pos++, u.getUsername(), u.getEcts(), u.getCoins(), true, u.getGraduationDate()));
+        }
+        pos = 1;
+        for (User u : inProgress) {
+            result.add(new RankingDTO(pos++, u.getUsername(), u.getEcts(), u.getCoins(), false, u.getGraduationDate()));
+        }
+        return result;
     }
 }

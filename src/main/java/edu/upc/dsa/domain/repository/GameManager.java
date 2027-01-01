@@ -41,4 +41,7 @@ public interface GameManager {
     // 6. BADGES
     List<Badge> getBadges(String userId);
     List<Badge> getBadgesCatalog();
+
+    // 7. RANKING
+    List<RankingDTO> getRanking();
 }

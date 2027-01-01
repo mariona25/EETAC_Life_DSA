@@ -1,5 +1,6 @@
 package edu.upc.dsa.services;
 
+import edu.upc.dsa.domain.models.*;
 import edu.upc.dsa.domain.models.AuthResponse;
 import edu.upc.dsa.domain.models.Credentials;
 import edu.upc.dsa.domain.models.User;
@@ -14,6 +15,7 @@ import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
 
+import java.util.List;
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -150,5 +152,18 @@ public class EstudiantsService {
         } catch (UnauthorizedException e) {
             return Response.status(401).entity(e.getMessage()).build();
         }
+    }
+    @GET
+    @Path("/ranking")
+    @ApiOperation(value = "Get students ranking", notes = "Returns graduated students (by graduation date) and in-progress students (by ECTS)")
+    @ApiResponses(value = {
+            @ApiResponse(code = 200, message = "Successful", response = RankingDTO.class, responseContainer = "List")
+    })
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getRanking() {
+        List<RankingDTO> ranking = this.gm.getRanking();
+        javax.ws.rs.core.GenericEntity<List<RankingDTO>> entity =
+                new javax.ws.rs.core.GenericEntity<List<RankingDTO>>(ranking) {};
+        return Response.status(200).entity(entity).build();
     }
 }
